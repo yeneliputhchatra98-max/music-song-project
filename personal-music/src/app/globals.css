@@ -1,0 +1,131 @@
+@import "tailwindcss";
+
+:root {
+  --bg-primary: #fff8fa;
+  --bg-secondary: #ffffff;
+  --bg-elevated: #fff0f5;
+  --accent: #ec4899;
+  --accent-hover: #db2777;
+  --text-primary: #1f1523;
+  --text-secondary: #6b5a6e;
+  --text-muted: #9a889d;
+  --border-subtle: rgba(236, 72, 153, 0.14);
+}
+
+@theme inline {
+  --color-background: var(--bg-primary);
+  --color-surface: var(--bg-secondary);
+  --color-elevated: var(--bg-elevated);
+  --color-accent: var(--accent);
+  --color-foreground: var(--text-primary);
+  --font-sans: var(--next-font-roboto-slab), var(--next-font-battambang), serif;
+  --font-mono: var(--next-font-roboto-slab), monospace;
+}
+
+html,
+body {
+  background: linear-gradient(145deg, #ffffff 0%, #fff4f8 48%, #ffe8f1 100%);
+  background-attachment: fixed;
+  color: #1f1523;
+  font-family: var(--next-font-roboto-slab), var(--next-font-battambang), serif;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Subtle custom scrollbars for white/pink theme */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(236, 72, 153, 0.22);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(236, 72, 153, 0.4);
+}
+
+/* Custom sleek range slider for audio progress & volume */
+input[type="range"].music-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"].music-slider:focus {
+  outline: none;
+}
+
+input[type="range"].music-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 9999px;
+}
+
+input[type="range"].music-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 12px;
+  width: 12px;
+  border-radius: 9999px;
+  background: #ec4899;
+  margin-top: -4px;
+  box-shadow: 0 2px 6px rgba(236, 72, 153, 0.35);
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+input[type="range"].music-slider:hover::-webkit-slider-thumb,
+input[type="range"].music-slider:active::-webkit-slider-thumb {
+  transform: scale(1.2);
+  background: #db2777;
+}
+
+input[type="range"].music-slider::-moz-range-track {
+  height: 4px;
+  border-radius: 9999px;
+}
+
+input[type="range"].music-slider::-moz-range-thumb {
+  height: 12px;
+  width: 12px;
+  border: none;
+  border-radius: 9999px;
+  background: #ec4899;
+  box-shadow: 0 2px 6px rgba(236, 72, 153, 0.35);
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+/* Hide scrollbar utility for horizontal carousels */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Equalizer bar animation for active playing track */
+@keyframes eq-bounce {
+  0%, 100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.eq-bar-1 {
+  animation: eq-bounce 0.75s ease-in-out infinite;
+}
+.eq-bar-2 {
+  animation: eq-bounce 0.55s ease-in-out infinite 0.15s;
+}
+.eq-bar-3 {
+  animation: eq-bounce 0.85s ease-in-out infinite 0.3s;
+}
