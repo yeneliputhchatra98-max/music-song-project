@@ -18,6 +18,10 @@ interface SongRow extends RowDataPacket {
   added_at: Date | string;
 }
 
+interface CountRow extends RowDataPacket {
+  total: number;
+}
+
 export interface CreateSongInput {
   title: string;
   artistId: number;
@@ -58,7 +62,7 @@ function mapSongRow(row: SongRow): Song {
     albumId: row.album_id !== null ? Number(row.album_id) : null,
     album: row.album_title ?? "Single",
     categoryId: row.category_id !== null ? Number(row.category_id) : null,
-    category: row.category_name ?? "Lo-Fi",
+    category: row.category_name ?? "Acoustic",
     cover: row.cover_url ?? row.album_cover_url ?? "",
     audioUrl: row.audio_url,
     duration: Number(row.duration_sec),
@@ -70,30 +74,63 @@ function mapSongRow(row: SongRow): Song {
 }
 
 const SORT_CLAUSE: Record<LibrarySortOption, string> = {
-  recent: "s.added_at DESC",
-  "title-asc": "s.title ASC",
-  "title-desc": "s.title DESC",
-  "artist-asc": "a.name ASC, s.title ASC",
+  recent: "s.added_at DESC, s.id DESC",
+  "title-asc": "s.title ASC, s.id ASC",
+  "title-desc": "s.title DESC, s.id DESC",
+  "artist-asc": "a.name ASC, s.title ASC, s.id ASC",
 };
 
+interface SongFilterOptions {
+  category?: string;
+  categoryId?: number;
+  sort?: LibrarySortOption;
+  q?: string;
+  artist?: string;
+  album?: string;
+}
+
+function buildSongFilters(options?: SongFilterOptions): {
+  where: string;
+  params: unknown[];
+} {
+  const conditions: string[] = [];
+  const params: unknown[] = [];
+
+  if (options?.categoryId) {
+    conditions.push("s.category_id = ?");
+    params.push(options.categoryId);
+  } else if (options?.category) {
+    conditions.push("c.name = ?");
+    params.push(options.category);
+  }
+
+  if (options?.q) {
+    const pattern = `%${options.q}%`;
+    conditions.push(
+      "(s.title LIKE ? OR a.name LIKE ? OR al.title LIKE ? OR c.name LIKE ?)"
+    );
+    params.push(pattern, pattern, pattern, pattern);
+  }
+
+  if (options?.artist) {
+    conditions.push("a.name = ?");
+    params.push(options.artist);
+  }
+
+  if (options?.album) {
+    conditions.push("al.title = ?");
+    params.push(options.album);
+  }
+
+  return {
+    where: conditions.length ? `WHERE ${conditions.join(" AND ")}` : "",
+    params,
+  };
+}
+
 export const SongModel = {
-  async findAll(options?: {
-    category?: string;
-    categoryId?: number;
-    sort?: LibrarySortOption;
-  }): Promise<Song[]> {
-    const conditions: string[] = [];
-    const params: unknown[] = [];
-
-    if (options?.categoryId) {
-      conditions.push("s.category_id = ?");
-      params.push(options.categoryId);
-    } else if (options?.category) {
-      conditions.push("c.name = ?");
-      params.push(options.category);
-    }
-
-    const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+  async findAll(options?: SongFilterOptions): Promise<Song[]> {
+    const { where, params } = buildSongFilters(options);
     const orderBy = SORT_CLAUSE[options?.sort ?? "recent"] ?? SORT_CLAUSE.recent;
 
     const [rows] = await pool.query<SongRow[]>(
@@ -104,6 +141,37 @@ export const SongModel = {
     );
 
     return rows.map(mapSongRow);
+  },
+
+  async findPage(
+    options: SongFilterOptions & { page: number; limit: number }
+  ): Promise<{ songs: Song[]; total: number }> {
+    const { where, params } = buildSongFilters(options);
+    const orderBy = SORT_CLAUSE[options.sort ?? "recent"] ?? SORT_CLAUSE.recent;
+    const offset = (options.page - 1) * options.limit;
+
+    const [rows] = await pool.query<SongRow[]>(
+      `${SONG_SELECT}
+       ${where}
+       ORDER BY ${orderBy}
+       LIMIT ? OFFSET ?`,
+      [...params, options.limit, offset]
+    );
+
+    const [countRows] = await pool.query<CountRow[]>(
+      `SELECT COUNT(*) AS total
+       FROM songs s
+       JOIN artists a ON s.artist_id = a.id
+       LEFT JOIN albums al ON s.album_id = al.id
+       LEFT JOIN categories c ON s.category_id = c.id
+       ${where}`,
+      params
+    );
+
+    return {
+      songs: rows.map(mapSongRow),
+      total: Number(countRows[0]?.total ?? 0),
+    };
   },
 
   async findById(id: number): Promise<Song | null> {

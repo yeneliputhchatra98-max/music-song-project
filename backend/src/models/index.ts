@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { pool } from "../config/db";
+import { CategoryModel } from "./category.model";
 
 export { CategoryModel } from "./category.model";
 export { SongModel } from "./song.model";
@@ -46,4 +47,6 @@ export async function initializeDatabaseTables(): Promise<void> {
       throw err;
     }
   }
+
+  await CategoryModel.ensureDefaultCategories();
 }

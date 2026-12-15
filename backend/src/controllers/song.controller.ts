@@ -26,6 +26,11 @@ const updateSongSchema = z.object({
   cover: z.string().optional(),
 });
 
+const paginationSchema = z.object({
+  page: z.coerce.number().int().positive(),
+  limit: z.coerce.number().int().positive().max(100),
+});
+
 export const SongController = {
   list: asyncHandler(async (req: Request, res: Response) => {
     const category =
@@ -36,8 +41,48 @@ export const SongController = {
         : undefined;
     const sort =
       typeof req.query.sort === "string" ? req.query.sort : undefined;
+    const q = typeof req.query.q === "string" ? req.query.q.trim() : undefined;
+    const artist =
+      typeof req.query.artist === "string" ? req.query.artist : undefined;
+    const album =
+      typeof req.query.album === "string" ? req.query.album : undefined;
 
-    const songs = await SongService.listSongs({ category, categoryId, sort });
+    const hasPagination =
+      req.query.page !== undefined || req.query.limit !== undefined;
+    let page: number | undefined;
+    let limit: number | undefined;
+
+    if (hasPagination) {
+      if (
+        (req.query.page !== undefined &&
+          typeof req.query.page !== "string") ||
+        (req.query.limit !== undefined &&
+          typeof req.query.limit !== "string")
+      ) {
+        throw new ApiError(400, "Invalid pagination");
+      }
+
+      const parsed = paginationSchema.safeParse({
+        page: req.query.page ?? "1",
+        limit: req.query.limit ?? "10",
+      });
+      if (!parsed.success) {
+        throw new ApiError(400, "Invalid pagination", parsed.error.issues);
+      }
+      page = parsed.data.page;
+      limit = parsed.data.limit;
+    }
+
+    const songs = await SongService.listSongs({
+      category,
+      categoryId,
+      sort,
+      q,
+      artist,
+      album,
+      page,
+      limit,
+    });
     res.json({ success: true, data: songs });
   }),
 

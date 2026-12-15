@@ -3,6 +3,8 @@
 import React, { Suspense } from "react";
 import { AddToPlaylistModal } from "./AddToPlaylistModal";
 import { CreatePlaylistModal } from "./CreatePlaylistModal";
+import { CuteBackgroundEffects } from "./CuteBackgroundEffects";
+import { DeleteSongModal } from "./DeleteSongModal";
 import { EditSongModal } from "./EditSongModal";
 import { MobileNav } from "./MobileNav";
 import { MusicPlayer } from "./MusicPlayer";
@@ -14,19 +16,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { toastMessage } = useMusic();
 
   return (
-    <div className="flex h-dvh w-full overflow-hidden bg-gradient-to-br from-white via-[#FFF4F8] to-[#FFE7F0] text-[#1F1523]">
+    <div className="relative flex h-dvh w-full overflow-hidden bg-gradient-to-br from-white via-[#FFF4F8] to-[#FFE7F0] text-[#1F1523]">
+      {/* Cute Animated Pastel Background */}
+      <CuteBackgroundEffects variant="app" active />
+
       {/* Desktop Left Sidebar */}
       <Suspense
         fallback={
-          <aside className="hidden md:flex md:w-64 lg:w-68 shrink-0 bg-white/85 border-r border-pink-200/70 h-full" />
+          <aside className="hidden md:flex md:w-64 lg:w-68 shrink-0 bg-white/85 border-r border-pink-200/70 h-full relative z-10" />
         }
       >
-        <Sidebar />
+        <div className="relative z-10 flex shrink-0">
+          <Sidebar />
+        </div>
       </Suspense>
 
       {/* Main Scrollable Content Area */}
-      <main className="flex-1 min-w-0 h-full overflow-y-auto overflow-x-hidden scroll-smooth">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-7 pb-40 md:pb-32">
+      <main className="relative z-10 flex-1 min-w-0 h-full overflow-y-auto overflow-x-hidden scroll-smooth overscroll-y-contain">
+        <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 pt-[calc(16px+env(safe-area-inset-top))] sm:pt-[calc(24px+env(safe-area-inset-top))] pb-[calc(156px+env(safe-area-inset-bottom))] md:pb-32">
           {children}
         </div>
       </main>
@@ -48,13 +55,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <CreatePlaylistModal />
       <UploadSongModal />
       <EditSongModal />
+      <DeleteSongModal />
 
       {/* Toast Feedback */}
       {toastMessage && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed left-1/2 -translate-x-1/2 bottom-36 md:bottom-26 z-50 px-4 py-2.5 rounded-full bg-white border border-pink-300 text-xs sm:text-sm font-semibold text-[#1F1523] shadow-xl shadow-pink-500/15 whitespace-nowrap max-w-[90vw] truncate"
+          className="fixed left-1/2 -translate-x-1/2 bottom-[calc(144px+env(safe-area-inset-bottom))] md:bottom-26 z-50 px-4 py-2.5 rounded-full bg-white border border-pink-300 text-xs sm:text-sm font-semibold text-[#1F1523] shadow-xl shadow-pink-500/15 whitespace-nowrap max-w-[90vw] truncate"
         >
           {toastMessage}
         </div>

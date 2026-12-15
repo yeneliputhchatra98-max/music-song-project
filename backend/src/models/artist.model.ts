@@ -31,7 +31,7 @@ const ARTIST_SELECT = `
        JOIN categories c ON al.category_id = c.id
        WHERE al.artist_id = a.id
        LIMIT 1),
-      'Lo-Fi'
+      'Acoustic'
     ) AS genre
   FROM artists a
 `;
@@ -41,7 +41,7 @@ function mapArtistRow(row: ArtistRow): Artist {
     id: Number(row.id),
     name: row.name,
     avatar: row.avatar_url ?? "",
-    genre: row.genre ?? "Lo-Fi",
+    genre: row.genre ?? "Acoustic",
     bio: row.bio ?? "",
     createdAt:
       row.created_at instanceof Date

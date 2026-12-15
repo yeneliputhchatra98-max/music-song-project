@@ -34,6 +34,9 @@ interface ModalControls {
   songForEditModal: Song | null;
   openEditSong: (song: Song) => void;
   closeEditSong: () => void;
+  songForDeleteModal: Song | null;
+  openDeleteSong: (song: Song) => void;
+  closeDeleteSong: () => void;
   toastMessage: string | null;
   showToast: (message: string) => void;
   lang: Language;
@@ -61,6 +64,9 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
   const [isCreatePlaylistOpen, setIsCreatePlaylistOpen] = useState(false);
   const [isUploadSongOpen, setIsUploadSongOpen] = useState(false);
   const [songForEditModal, setSongForEditModal] = useState<Song | null>(null);
+  const [songForDeleteModal, setSongForDeleteModal] = useState<Song | null>(
+    null
+  );
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(
     null
@@ -152,10 +158,28 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
     setSongForEditModal(null);
   }, []);
 
+  const openDeleteSong = useCallback((song: Song) => {
+    setSongForDeleteModal(song);
+  }, []);
+
+  const closeDeleteSong = useCallback(() => {
+    setSongForDeleteModal(null);
+  }, []);
+
+  const deleteSong = useCallback(
+    async (songId: string) => {
+      await library.deleteSong(songId);
+      audio.removeSongFromQueue(songId);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [library.deleteSong, audio.removeSongFromQueue]
+  );
+
   const value = useMemo<MusicContextValue>(
     () => ({
       ...audio,
       ...library,
+      deleteSong,
       songForPlaylistModal,
       openAddToPlaylist,
       closeAddToPlaylist,
@@ -168,6 +192,9 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
       songForEditModal,
       openEditSong,
       closeEditSong,
+      songForDeleteModal,
+      openDeleteSong,
+      closeDeleteSong,
       toastMessage,
       showToast,
       lang,
@@ -178,6 +205,7 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
     [
       audio,
       library,
+      deleteSong,
       songForPlaylistModal,
       openAddToPlaylist,
       closeAddToPlaylist,
@@ -190,6 +218,9 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
       songForEditModal,
       openEditSong,
       closeEditSong,
+      songForDeleteModal,
+      openDeleteSong,
+      closeDeleteSong,
       toastMessage,
       showToast,
       lang,

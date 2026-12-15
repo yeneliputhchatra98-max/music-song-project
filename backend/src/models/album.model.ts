@@ -42,7 +42,7 @@ function mapAlbumRow(row: AlbumRow, songIds: number[]): Album {
     artistId: Number(row.artist_id),
     artist: row.artist_name,
     categoryId: row.category_id !== null ? Number(row.category_id) : null,
-    category: row.category_name ?? "Lo-Fi",
+    category: row.category_name ?? "Acoustic",
     cover: row.cover_url ?? "",
     year: row.release_year !== null ? Number(row.release_year) : null,
     songIds,

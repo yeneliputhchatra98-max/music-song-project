@@ -39,6 +39,8 @@ export interface AudioEngineActions {
   toggleMute: () => void;
   toggleShuffle: () => void;
   cycleRepeat: () => void;
+  removeSongFromQueue: (songId: string) => void;
+  getAnalyser: () => AnalyserNode | null;
 }
 
 export function useAudioEngine(
@@ -47,6 +49,12 @@ export function useAudioEngine(
   const { songs = [], onSongPlay } = options;
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const analyserRef = useRef<AnalyserNode | null>(null);
+  const gainNodeRef = useRef<GainNode | null>(null);
+  const mediaSourceConnectedRef = useRef(false);
+  const volumeStateRef = useRef(0.8);
+  const isMutedRef = useRef(false);
   const onSongPlayRef = useRef(onSongPlay);
   const hasUserInteractedRef = useRef(false);
 
@@ -139,6 +147,73 @@ export function useAudioEngine(
     return () => window.cancelAnimationFrame(rafId);
   }, [songs]);
 
+  const applyOutputGain = useCallback((vol: number, muted: boolean) => {
+    const clamped = Math.max(0, Math.min(1, vol));
+    volumeStateRef.current = clamped;
+    isMutedRef.current = muted;
+    const effective = muted ? 0 : clamped;
+
+    const gainNode = gainNodeRef.current;
+    const audio = audioRef.current;
+    if (mediaSourceConnectedRef.current && gainNode) {
+      gainNode.gain.value = effective;
+      if (audio) {
+        audio.volume = 1;
+        audio.muted = effective === 0;
+      }
+    } else if (audio) {
+      audio.volume = clamped;
+      audio.muted = effective === 0;
+    }
+  }, []);
+
+  const ensureAudioAnalyser = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio || typeof window === "undefined") return;
+
+    try {
+      if (!audioCtxRef.current) {
+        const AudioCtx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext?: typeof AudioContext })
+            .webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 2048;
+        analyser.smoothingTimeConstant = 0.2;
+        const gainNode = ctx.createGain();
+        gainNode.gain.value = isMutedRef.current ? 0 : volumeStateRef.current;
+        audioCtxRef.current = ctx;
+        analyserRef.current = analyser;
+        gainNodeRef.current = gainNode;
+      }
+
+      const ctx = audioCtxRef.current;
+      const analyser = analyserRef.current;
+      const gainNode = gainNodeRef.current;
+      if (!ctx || !analyser || !gainNode) return;
+
+      if (!mediaSourceConnectedRef.current) {
+        const source = ctx.createMediaElementSource(audio);
+        source.connect(analyser);
+        analyser.connect(gainNode);
+        gainNode.connect(ctx.destination);
+        mediaSourceConnectedRef.current = true;
+        audio.volume = 1;
+        gainNode.gain.value = isMutedRef.current ? 0 : volumeStateRef.current;
+      }
+
+      if (ctx.state === "suspended") {
+        void ctx.resume();
+      }
+    } catch {
+      // Gracefully fall back if Web Audio API is unavailable
+    }
+  }, []);
+
+  const getAnalyser = useCallback(() => analyserRef.current, []);
+
   const loadAndPlay = useCallback((song: Song, shouldAutoPlay: boolean) => {
     if (shouldAutoPlay) {
       hasUserInteractedRef.current = true;
@@ -161,6 +236,7 @@ export function useAudioEngine(
     }
 
     if (shouldAutoPlay) {
+      ensureAudioAnalyser();
       setIsLoading(true);
       audio
         .play()
@@ -176,7 +252,7 @@ export function useAudioEngine(
           setAudioError("Tap Play to start audio playback.");
         });
     }
-  }, []);
+  }, [ensureAudioAnalyser]);
 
   const getNextSong = useCallback((autoEnded: boolean): Song | null => {
     const activeQueue = queueRef.current;
@@ -212,7 +288,10 @@ export function useAudioEngine(
   // Initialize HTML5 Audio element once on client
   useEffect(() => {
     const audio = new Audio();
+    audio.crossOrigin = "anonymous";
     audio.preload = "metadata";
+    audio.setAttribute("playsinline", "true");
+    audio.setAttribute("webkit-playsinline", "true");
     audio.volume = 0.8;
     if (currentSongRef.current?.audioUrl) {
       audio.src = currentSongRef.current.audioUrl;
@@ -225,8 +304,7 @@ export function useAudioEngine(
         if (saved !== null) {
           const parsed = Number(saved);
           if (Number.isFinite(parsed) && parsed >= 0 && parsed <= 1) {
-            audio.volume = parsed;
-            audio.muted = parsed === 0;
+            applyOutputGain(parsed, parsed === 0);
             lastVolumeRef.current = parsed > 0 ? parsed : 0.8;
             setVolumeState(parsed);
             setIsMuted(parsed === 0);
@@ -308,8 +386,15 @@ export function useAudioEngine(
       audio.removeEventListener("error", handleError);
       audio.removeEventListener("ended", handleEnded);
       audioRef.current = null;
+      if (audioCtxRef.current) {
+        void audioCtxRef.current.close().catch(() => {});
+        audioCtxRef.current = null;
+        analyserRef.current = null;
+        gainNodeRef.current = null;
+        mediaSourceConnectedRef.current = false;
+      }
     };
-  }, [getNextSong, loadAndPlay]);
+  }, [applyOutputGain, getNextSong, loadAndPlay]);
 
   const togglePlay = useCallback(() => {
     const audio = audioRef.current;
@@ -321,6 +406,8 @@ export function useAudioEngine(
       audio.pause();
       return;
     }
+
+    ensureAudioAnalyser();
 
     if (!audio.src) {
       audio.src = active.audioUrl;
@@ -341,7 +428,7 @@ export function useAudioEngine(
         setIsLoading(false);
         setAudioError("Unable to start audio playback.");
       });
-  }, []);
+  }, [ensureAudioAnalyser]);
 
   const playSong = useCallback(
     (song: Song, newQueue?: Song[]) => {
@@ -418,43 +505,36 @@ export function useAudioEngine(
     setCurrentTime(clamped);
   }, []);
 
-  const setVolume = useCallback((value: number) => {
-    const clamped = Math.max(0, Math.min(1, value));
-    const audio = audioRef.current;
-    if (audio) {
-      audio.volume = clamped;
-      audio.muted = clamped === 0;
-    }
-    setVolumeState(clamped);
-    setIsMuted(clamped === 0);
-    if (clamped > 0) {
-      lastVolumeRef.current = clamped;
-    }
-    try {
-      localStorage.setItem(VOLUME_STORAGE_KEY, String(clamped));
-    } catch {
-      // Ignore storage errors
-    }
-  }, []);
+  const setVolume = useCallback(
+    (value: number) => {
+      const clamped = Math.max(0, Math.min(1, value));
+      applyOutputGain(clamped, clamped === 0);
+      setVolumeState(clamped);
+      setIsMuted(clamped === 0);
+      if (clamped > 0) {
+        lastVolumeRef.current = clamped;
+      }
+      try {
+        localStorage.setItem(VOLUME_STORAGE_KEY, String(clamped));
+      } catch {
+        // Ignore storage errors
+      }
+    },
+    [applyOutputGain]
+  );
 
   const toggleMute = useCallback(() => {
-    const audio = audioRef.current;
     if (isMuted || volume === 0) {
       const restored = lastVolumeRef.current > 0 ? lastVolumeRef.current : 0.8;
-      if (audio) {
-        audio.muted = false;
-        audio.volume = restored;
-      }
+      applyOutputGain(restored, false);
       setVolumeState(restored);
       setIsMuted(false);
     } else {
       lastVolumeRef.current = volume;
-      if (audio) {
-        audio.muted = true;
-      }
+      applyOutputGain(volume, true);
       setIsMuted(true);
     }
-  }, [isMuted, volume]);
+  }, [applyOutputGain, isMuted, volume]);
 
   const toggleShuffle = useCallback(() => {
     setIsShuffle((prev) => !prev);
@@ -466,6 +546,32 @@ export function useAudioEngine(
       if (prev === "all") return "one";
       return "off";
     });
+  }, []);
+
+  const removeSongFromQueue = useCallback((songId: string) => {
+    const nextQueue = queueRef.current.filter((s) => s.id !== songId);
+    queueRef.current = nextQueue;
+    setQueue(nextQueue);
+
+    if (currentSongRef.current?.id === songId) {
+      const audio = audioRef.current;
+      if (audio) {
+        audio.pause();
+        audio.removeAttribute("src");
+        audio.load();
+      }
+      const fallback = nextQueue[0] ?? null;
+      currentSongRef.current = fallback;
+      setCurrentSong(fallback);
+      setIsPlaying(false);
+      setIsLoading(false);
+      setCurrentTime(0);
+      setDuration(fallback?.duration ?? 0);
+      setAudioError(null);
+      if (audio && fallback) {
+        audio.src = fallback.audioUrl;
+      }
+    }
   }, []);
 
   // Media Session API for lock-screen / background playback controls
@@ -488,14 +594,17 @@ export function useAudioEngine(
               {
                 src: currentSong.cover,
                 sizes: "512x512",
-                type: "image/svg+xml",
               },
             ]
           : [],
       });
 
-      navigator.mediaSession.setActionHandler("play", () => togglePlay());
-      navigator.mediaSession.setActionHandler("pause", () => togglePlay());
+      navigator.mediaSession.setActionHandler("play", () => {
+        if (audioRef.current?.paused) togglePlay();
+      });
+      navigator.mediaSession.setActionHandler("pause", () => {
+        if (audioRef.current && !audioRef.current.paused) togglePlay();
+      });
       navigator.mediaSession.setActionHandler("previoustrack", () =>
         playPrevious()
       );
@@ -554,5 +663,7 @@ export function useAudioEngine(
     toggleMute,
     toggleShuffle,
     cycleRepeat,
+    removeSongFromQueue,
+    getAnalyser,
   };
 }

@@ -8,7 +8,23 @@ export const SongService = {
     category?: string;
     categoryId?: number;
     sort?: string;
-  }): Promise<Song[]> {
+    q?: string;
+    artist?: string;
+    album?: string;
+    page?: number;
+    limit?: number;
+  }): Promise<
+    | Song[]
+    | {
+        songs: Song[];
+        pagination: {
+          page: number;
+          limit: number;
+          total: number;
+          totalPages: number;
+        };
+      }
+  > {
     const validSorts: LibrarySortOption[] = [
       "recent",
       "title-asc",
@@ -19,11 +35,36 @@ export const SongService = {
       ? (query.sort as LibrarySortOption)
       : "recent";
 
-    return SongModel.findAll({
+    const options = {
       category: query.category,
       categoryId: query.categoryId,
       sort,
-    });
+      q: query.q,
+      artist: query.artist,
+      album: query.album,
+    };
+
+    if (query.page !== undefined || query.limit !== undefined) {
+      const page = query.page ?? 1;
+      const limit = query.limit ?? 10;
+      const result = await SongModel.findPage({
+        ...options,
+        page,
+        limit,
+      });
+
+      return {
+        songs: result.songs,
+        pagination: {
+          page,
+          limit,
+          total: result.total,
+          totalPages: Math.ceil(result.total / limit),
+        },
+      };
+    }
+
+    return SongModel.findAll(options);
   },
 
   async getSongById(id: number): Promise<Song> {
@@ -80,11 +121,9 @@ export const SongService = {
     }
 
     let resolvedCategoryId = input.categoryId ?? null;
-    if (!resolvedCategoryId && input.category) {
-      const cat = await CategoryModel.findByName(input.category.trim());
-      if (cat) {
-        resolvedCategoryId = cat.id;
-      }
+    if (!resolvedCategoryId && input.category?.trim()) {
+      const cat = await CategoryModel.findOrCreateByName(input.category.trim());
+      resolvedCategoryId = cat.id;
     }
 
     const coverUrl = input.coverFile
@@ -135,10 +174,8 @@ export const SongService = {
     if (input.categoryId !== undefined) {
       resolvedCategoryId = input.categoryId;
     } else if (input.category !== undefined && input.category.trim()) {
-      const cat = await CategoryModel.findByName(input.category.trim());
-      if (cat) {
-        resolvedCategoryId = cat.id;
-      }
+      const cat = await CategoryModel.findOrCreateByName(input.category.trim());
+      resolvedCategoryId = cat.id;
     }
 
     const coverUrl = input.coverFile

@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
-  ArrowUpDown,
+  ChevronLeft,
+  ChevronRight,
   ListMusic,
   Play,
   Plus,
@@ -14,8 +15,9 @@ import {
   X,
 } from "lucide-react";
 import { useMusic } from "@/hooks/MusicProvider";
+import { fetchSongPage, type SongPageResult } from "@/lib/api";
 import { formatCollectionDuration } from "@/lib/format";
-import { LibrarySortOption, MusicCategory } from "@/types/music";
+import { MusicCategory } from "@/types/music";
 import { SongRow } from "./SongRow";
 
 export function LibraryView() {
@@ -23,6 +25,7 @@ export function LibraryView() {
   const searchParams = useSearchParams();
   const {
     allSongs,
+    catalogVersion,
     categories,
     playQueue,
     playlists,
@@ -30,13 +33,6 @@ export function LibraryView() {
     openUploadSong,
     t,
   } = useMusic();
-
-  const sortLabels: Record<LibrarySortOption, string> = {
-    recent: t.sortRecent,
-    "title-asc": t.sortTitleAsc,
-    "title-desc": t.sortTitleDesc,
-    "artist-asc": t.sortArtistAsc,
-  };
 
   const initialCategory = searchParams.get("category") as MusicCategory | null;
   const artistFilter = searchParams.get("artist");
@@ -46,7 +42,11 @@ export function LibraryView() {
   const [selectedCategory, setSelectedCategory] = useState<
     MusicCategory | "All"
   >(initialCategory || "All");
-  const [sortBy, setSortBy] = useState<LibrarySortOption>("recent");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageData, setPageData] = useState<SongPageResult | null>(null);
+  const [isPageLoading, setIsPageLoading] = useState(true);
+  const [pageError, setPageError] = useState<string | null>(null);
+  const songsPerPage = 10;
 
   const filteredSongs = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -69,32 +69,73 @@ export function LibraryView() {
       return true;
     });
 
-    return [...list].sort((a, b) => {
-      switch (sortBy) {
-        case "recent":
-          return new Date(b.addedAt).getTime() - new Date(a.addedAt).getTime();
-        case "title-asc":
-          return a.title.localeCompare(b.title);
-        case "title-desc":
-          return b.title.localeCompare(a.title);
-        case "artist-asc":
-          return (
-            a.artist.localeCompare(b.artist) || a.title.localeCompare(b.title)
-          );
-        default:
-          return 0;
-      }
-    });
-  }, [albumFilter, allSongs, artistFilter, query, selectedCategory, sortBy]);
+    return [...list].sort(
+      (a, b) => new Date(b.addedAt).getTime() - new Date(a.addedAt).getTime()
+    );
+  }, [albumFilter, allSongs, artistFilter, query, selectedCategory]);
 
   const totalDuration = useMemo(
     () => filteredSongs.reduce((acc, s) => acc + s.duration, 0),
     [filteredSongs]
   );
 
+  const backendPageCount = pageData?.pagination.totalPages ?? 0;
+  const safeCurrentPage = Math.min(
+    currentPage,
+    Math.max(backendPageCount, 1)
+  );
+  const pageStart = (safeCurrentPage - 1) * songsPerPage;
+  const paginatedSongs = pageData?.songs ?? [];
+
+  useEffect(() => {
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) {
+        setIsPageLoading((prev) => (pageData ? prev : true));
+        setPageError(null);
+      }
+    });
+
+    fetchSongPage({
+      page: currentPage,
+      limit: songsPerPage,
+      category: selectedCategory === "All" ? undefined : selectedCategory,
+      sort: "recent",
+      q: query.trim() || undefined,
+      artist: artistFilter ?? undefined,
+      album: albumFilter ?? undefined,
+    })
+      .then((result) => {
+        if (!cancelled) setPageData(result);
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setPageError(
+            error instanceof Error ? error.message : "Unable to load songs"
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsPageLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    albumFilter,
+    artistFilter,
+    catalogVersion,
+    currentPage,
+    query,
+    selectedCategory,
+  ]);
+
   const clearUrlFilters = () => {
     setQuery("");
     setSelectedCategory("All");
+    setCurrentPage(1);
     router.replace("/library");
   };
 
@@ -195,60 +236,50 @@ export function LibraryView() {
         </div>
       )}
 
-      {/* Search & Sort Controls */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1">
-          <Search className="w-4 h-4 text-[#9A889D] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t.searchLibraryPlaceholder}
-            aria-label="Search library songs"
-            className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-white border border-pink-200/80 text-sm text-[#1F1523] placeholder-[#9A889D] focus:outline-none focus:border-pink-400 shadow-sm transition-colors"
-          />
-          {query && (
-            <button
-              type="button"
-              onClick={() => setQuery("")}
-              aria-label="Clear search"
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9A889D] hover:text-[#1F1523] cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          )}
-        </div>
-
-        {/* Sort selector */}
-        <div className="relative sm:w-52 shrink-0">
-          <ArrowUpDown className="w-4 h-4 text-[#9A889D] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as LibrarySortOption)}
-            aria-label="Sort songs"
-            className="w-full appearance-none pl-10 pr-4 py-2.5 rounded-xl bg-white border border-pink-200/80 text-sm font-medium text-[#1F1523] focus:outline-none focus:border-pink-400 shadow-sm cursor-pointer"
+      {/* Search Control */}
+      <div className="relative">
+        <Search className="w-4 h-4 text-[#9A889D] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <input
+          type="text"
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setCurrentPage(1);
+          }}
+          placeholder={t.searchLibraryPlaceholder}
+          aria-label="Search library songs"
+          className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-white border border-pink-200/80 text-base sm:text-sm text-[#1F1523] placeholder-[#9A889D] focus:outline-none focus:border-pink-400 shadow-sm transition-colors"
+        />
+        {query && (
+          <button
+            type="button"
+            onClick={() => {
+              setQuery("");
+              setCurrentPage(1);
+            }}
+            aria-label="Clear search"
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9A889D] hover:text-[#1F1523] cursor-pointer"
           >
-            {(Object.keys(sortLabels) as LibrarySortOption[]).map((key) => (
-              <option key={key} value={key} className="bg-white text-[#1F1523]">
-                {sortLabels[key]}
-              </option>
-            ))}
-          </select>
-        </div>
+            <X className="w-4 h-4" />
+          </button>
+        )}
       </div>
 
       {/* Category Filter Pills */}
       <div
         role="tablist"
         aria-label="Filter by music category"
-        className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"
+        className="flex flex-nowrap items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-1"
       >
         <button
           type="button"
           role="tab"
           aria-selected={selectedCategory === "All"}
-          onClick={() => setSelectedCategory("All")}
-          className={`px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+          onClick={() => {
+            setSelectedCategory("All");
+            setCurrentPage(1);
+          }}
+          className={`shrink-0 px-3 sm:px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer touch-manipulation ${
             selectedCategory === "All"
               ? "bg-pink-500 text-white shadow-sm shadow-pink-500/25"
               : "bg-white text-[#6B5A6E] border border-pink-200/70 hover:text-pink-600 hover:bg-pink-50"
@@ -265,8 +296,11 @@ export function LibraryView() {
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => setSelectedCategory(cat.name)}
-              className={`px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+              onClick={() => {
+                setSelectedCategory(cat.name);
+                setCurrentPage(1);
+              }}
+              className={`shrink-0 px-3 sm:px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer touch-manipulation ${
                 active
                   ? "bg-pink-500 text-white shadow-sm shadow-pink-500/25"
                   : "bg-white text-[#6B5A6E] border border-pink-200/70 hover:text-pink-600 hover:bg-pink-50"
@@ -279,7 +313,20 @@ export function LibraryView() {
       </div>
 
       {/* Songs List */}
-      {filteredSongs.length === 0 ? (
+      {pageError ? (
+        <div className="rounded-2xl bg-white/90 border border-pink-200/70 shadow-sm py-14 px-6 text-center">
+          <p className="text-base font-semibold text-[#1F1523]">
+            Unable to load songs
+          </p>
+          <p className="text-sm text-[#6B5A6E] mt-1">{pageError}</p>
+        </div>
+      ) : isPageLoading ? (
+        <div className="rounded-2xl bg-white/90 border border-pink-200/70 shadow-sm py-14 px-6 text-center">
+          <p className="text-sm font-semibold text-[#6B5A6E]">
+            Loading songs...
+          </p>
+        </div>
+      ) : filteredSongs.length === 0 ? (
         <div className="rounded-2xl bg-white/90 border border-pink-200/70 shadow-sm py-14 px-6 text-center">
           <p className="text-base font-semibold text-[#1F1523]">
             {t.noMatchingSongs}
@@ -299,17 +346,70 @@ export function LibraryView() {
         </div>
       ) : (
         <div className="rounded-2xl bg-white/85 backdrop-blur-sm border border-pink-200/70 shadow-sm p-2 sm:p-3 space-y-0.5">
-          {filteredSongs.map((song, idx) => (
+          {paginatedSongs.map((song, idx) => (
             <SongRow
               key={song.id}
               song={song}
-              index={idx}
+              index={pageStart + idx}
               queue={filteredSongs}
               showAlbum
               showCategory
             />
           ))}
         </div>
+      )}
+
+      {backendPageCount > 1 && (
+        <nav
+          aria-label="Song pagination"
+          className="flex items-center justify-center gap-2"
+        >
+          <button
+            type="button"
+            onClick={() => setCurrentPage((page) => Math.max(page - 1, 1))}
+            disabled={safeCurrentPage === 1}
+            aria-label="Previous page"
+            className="w-9 h-9 rounded-full bg-white border border-pink-200/80 text-[#7D6680] hover:text-pink-600 hover:border-pink-300 disabled:opacity-40 disabled:hover:text-[#7D6680] disabled:hover:border-pink-200/80 flex items-center justify-center transition-colors cursor-pointer disabled:cursor-not-allowed"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+
+          {Array.from(
+            { length: backendPageCount },
+            (_, index) => index + 1
+          ).map(
+            (page) => (
+              <button
+                key={page}
+                type="button"
+                onClick={() => setCurrentPage(page)}
+                aria-label={`Page ${page}`}
+                aria-current={page === safeCurrentPage ? "page" : undefined}
+                className={`w-9 h-9 rounded-full text-sm font-semibold transition-colors cursor-pointer ${
+                  page === safeCurrentPage
+                    ? "bg-pink-500 text-white shadow-sm shadow-pink-500/25"
+                    : "bg-white border border-pink-200/80 text-[#6B5A6E] hover:text-pink-600 hover:border-pink-300"
+                }`}
+              >
+                {page}
+              </button>
+            )
+          )}
+
+          <button
+            type="button"
+            onClick={() =>
+              setCurrentPage((page) =>
+                Math.min(page + 1, backendPageCount)
+              )
+            }
+            disabled={safeCurrentPage === backendPageCount}
+            aria-label="Next page"
+            className="w-9 h-9 rounded-full bg-white border border-pink-200/80 text-[#7D6680] hover:text-pink-600 hover:border-pink-300 disabled:opacity-40 disabled:hover:text-[#7D6680] disabled:hover:border-pink-200/80 flex items-center justify-center transition-colors cursor-pointer disabled:cursor-not-allowed"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </nav>
       )}
 
       {/* Mobile Quick Playlists Strip */}

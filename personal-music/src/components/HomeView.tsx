@@ -1,9 +1,11 @@
 "use client";
 
-import { useMemo, useSyncExternalStore } from "react";
+import { useMemo, useRef, useSyncExternalStore } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
+  ChevronLeft,
+  ChevronRight,
   Disc3,
   ListMusic,
   Pause,
@@ -40,6 +42,7 @@ export function HomeView() {
     lang,
     t,
   } = useMusic();
+  const artistsCarouselRef = useRef<HTMLDivElement>(null);
 
   const isClient = useSyncExternalStore(
     emptySubscribe,
@@ -83,6 +86,13 @@ export function HomeView() {
     const artistSongs = allSongs.filter((s) => s.artist === artistName);
     if (artistSongs.length === 0) return;
     playQueue(artistSongs, 0);
+  };
+
+  const scrollArtists = (direction: -1 | 1) => {
+    artistsCarouselRef.current?.scrollBy({
+      left: direction * 320,
+      behavior: "smooth",
+    });
   };
 
   return (
@@ -362,21 +372,46 @@ export function HomeView() {
             >
               {t.popularArtists}
             </h2>
-            <Link
-              href="/search"
-              className="text-xs sm:text-sm font-medium text-[#7D6680] hover:text-pink-600 inline-flex items-center gap-1 transition-colors"
-            >
-              {t.explore}
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => scrollArtists(-1)}
+                aria-label="Previous artists"
+                className="w-8 h-8 rounded-full bg-white border border-pink-200/80 text-[#7D6680] hover:text-pink-600 hover:border-pink-300 flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollArtists(1)}
+                aria-label="Next artists"
+                className="w-8 h-8 rounded-full bg-white border border-pink-200/80 text-[#7D6680] hover:text-pink-600 hover:border-pink-300 flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+              <Link
+                href="/search"
+                className="text-xs sm:text-sm font-medium text-[#7D6680] hover:text-pink-600 inline-flex items-center gap-1 transition-colors"
+              >
+                {t.explore}
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 sm:gap-4">
+          <div
+            ref={artistsCarouselRef}
+            role="region"
+            aria-label={t.popularArtists}
+            aria-roledescription="carousel"
+            tabIndex={0}
+            className="flex gap-3.5 sm:gap-4 overflow-x-auto no-scrollbar scroll-smooth snap-x snap-mandatory pb-2"
+          >
             {artists.map((artist) => (
               <Link
                 key={artist.id}
                 href={`/library?artist=${encodeURIComponent(artist.name)}`}
-                className="group flex flex-col items-center text-center p-3.5 rounded-2xl bg-white/90 hover:bg-pink-50/90 border border-pink-200/60 shadow-sm transition-all duration-200"
+                className="group flex-none basis-[72%] sm:basis-[42%] md:basis-[30%] lg:basis-[15.5%] snap-start flex flex-col items-center text-center p-3.5 rounded-2xl bg-white/90 hover:bg-pink-50/90 border border-pink-200/60 shadow-sm transition-all duration-200"
               >
                 <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden mb-3 shadow-md ring-2 ring-pink-200/80 group-hover:ring-pink-400 transition-all">
                   <img

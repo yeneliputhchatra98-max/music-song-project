@@ -20,7 +20,68 @@ function mapCategoryRow(row: CategoryRow): CategoryInfo {
   };
 }
 
+export const DEFAULT_CATEGORIES = [
+  {
+    name: "R&B",
+    tagline: "Smooth grooves & soulful vibes",
+    accentFrom: "#3B1732",
+    accentTo: "#EC4899",
+  },
+  {
+    name: "Hip-Hop",
+    tagline: "Punchy beats & lyrical flow",
+    accentFrom: "#2B1B3D",
+    accentTo: "#A855F7",
+  },
+  {
+    name: "Remix",
+    tagline: "High-energy club & bass flips",
+    accentFrom: "#3D1628",
+    accentTo: "#F43F5E",
+  },
+  {
+    name: "Acoustic",
+    tagline: "Intimate strings & morning light",
+    accentFrom: "#193022",
+    accentTo: "#34D399",
+  },
+] as const;
+
 export const CategoryModel = {
+  async ensureDefaultCategories(): Promise<void> {
+    for (const cat of DEFAULT_CATEGORIES) {
+      await pool.query<ResultSetHeader>(
+        `INSERT IGNORE INTO categories (name, tagline, accent_from, accent_to)
+         VALUES (?, ?, ?, ?)`,
+        [cat.name, cat.tagline, cat.accentFrom, cat.accentTo]
+      );
+    }
+
+    const allowedNames = DEFAULT_CATEGORIES.map((c) => c.name);
+    const acoustic = await this.findByName("Acoustic");
+    if (acoustic) {
+      await pool.query<ResultSetHeader>(
+        `UPDATE songs s
+         JOIN categories c ON s.category_id = c.id
+         SET s.category_id = ?
+         WHERE c.name NOT IN (?)`,
+        [acoustic.id, allowedNames]
+      );
+      await pool.query<ResultSetHeader>(
+        `UPDATE albums al
+         JOIN categories c ON al.category_id = c.id
+         SET al.category_id = ?
+         WHERE c.name NOT IN (?)`,
+        [acoustic.id, allowedNames]
+      );
+    }
+
+    await pool.query<ResultSetHeader>(
+      `DELETE FROM categories WHERE name NOT IN (?)`,
+      [allowedNames]
+    );
+  },
+
   async findAll(): Promise<CategoryInfo[]> {
     const [rows] = await pool.query<CategoryRow[]>(
       `SELECT id, name, tagline, accent_from, accent_to
@@ -50,6 +111,19 @@ export const CategoryModel = {
       [name]
     );
     return rows[0] ? mapCategoryRow(rows[0]) : null;
+  },
+
+  async findOrCreateByName(name: string): Promise<CategoryInfo> {
+    const trimmed = name.trim();
+    const existing = await this.findByName(trimmed);
+    if (existing) return existing;
+    const preset = DEFAULT_CATEGORIES.find((c) => c.name === trimmed);
+    return this.create({
+      name: trimmed,
+      tagline: preset?.tagline,
+      accentFrom: preset?.accentFrom,
+      accentTo: preset?.accentTo,
+    });
   },
 
   async create(input: {

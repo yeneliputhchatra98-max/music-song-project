@@ -54,14 +54,14 @@ export function AddToPlaylistModal() {
       role="dialog"
       aria-modal="true"
       aria-label="Add song to playlist"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-pink-950/30 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 pt-[max(12px,env(safe-area-inset-top))] pb-[max(12px,env(safe-area-inset-bottom))] bg-pink-950/30 backdrop-blur-sm"
       onClick={closeAddToPlaylist}
     >
       <div
-        className="w-full max-w-md rounded-2xl bg-white border border-pink-200 shadow-2xl shadow-pink-500/15 overflow-hidden"
+        className="w-full max-w-md max-h-[90dvh] flex flex-col rounded-2xl bg-white border border-pink-200 shadow-2xl shadow-pink-500/15 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-5 py-4 border-b border-pink-100 flex items-center justify-between gap-3">
+        <div className="px-5 py-4 border-b border-pink-100 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <img
               src={song.cover}
@@ -88,7 +88,7 @@ export function AddToPlaylistModal() {
         </div>
 
         {/* Playlist list */}
-        <div className="p-4 max-h-64 overflow-y-auto space-y-1.5">
+        <div className="p-4 flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-1.5">
           {playlists.length === 0 ? (
             <p className="text-sm text-[#6B5A6E] text-center py-6">
               {t.noPlaylistsModal}
@@ -143,7 +143,7 @@ export function AddToPlaylistModal() {
         {/* Quick create new playlist */}
         <form
           onSubmit={handleQuickCreate}
-          className="p-4 border-t border-pink-100 bg-[#FFF8FA] flex items-center gap-2"
+          className="p-4 border-t border-pink-100 bg-[#FFF8FA] flex items-center gap-2 shrink-0"
         >
           <input
             type="text"

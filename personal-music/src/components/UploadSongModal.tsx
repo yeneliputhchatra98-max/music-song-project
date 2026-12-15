@@ -1,7 +1,36 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ImagePlus, Loader2, Music2, Upload, X } from "lucide-react";
+import {
+  AudioLines,
+  Check,
+  ChevronDown,
+  Disc3,
+  Headphones,
+  ImagePlus,
+  Loader2,
+  Mic2,
+  Music2,
+  Tag,
+  Upload,
+  UserRound,
+  X,
+} from "lucide-react";
+
+function getCategoryIcon(catName: string) {
+  switch (catName) {
+    case "R&B":
+      return Headphones;
+    case "Hip-Hop":
+      return Mic2;
+    case "Remix":
+      return Disc3;
+    case "Acoustic":
+      return Music2;
+    default:
+      return Tag;
+  }
+}
 import { useMusic } from "@/hooks/MusicProvider";
 import { apiUploadSong } from "@/lib/api";
 
@@ -17,7 +46,7 @@ export function UploadSongModal() {
     isUploadSongOpen,
     closeUploadSong,
     categories,
-    artists,
+    addUploadedSong,
     refreshCatalog,
     showToast,
     t,
@@ -28,12 +57,14 @@ export function UploadSongModal() {
   const [coverPreview, setCoverPreview] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [artist, setArtist] = useState("");
-  const [category, setCategory] = useState("Acoustic");
+  const [category, setCategory] = useState("R&B");
+  const [isCategoryOpen, setIsCategoryOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const audioInputRef = useRef<HTMLInputElement | null>(null);
   const coverInputRef = useRef<HTMLInputElement | null>(null);
+  const categoryMenuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!coverFile) {
@@ -45,6 +76,27 @@ export function UploadSongModal() {
     return () => URL.revokeObjectURL(url);
   }, [coverFile]);
 
+  useEffect(() => {
+    if (!isCategoryOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (
+        categoryMenuRef.current &&
+        !categoryMenuRef.current.contains(e.target as Node)
+      ) {
+        setIsCategoryOpen(false);
+      }
+    };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsCategoryOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleKey);
+    };
+  }, [isCategoryOpen]);
+
   if (!isUploadSongOpen) return null;
 
   const resetForm = () => {
@@ -53,7 +105,8 @@ export function UploadSongModal() {
     setCoverPreview(null);
     setTitle("");
     setArtist("");
-    setCategory(categories[0]?.name ?? "Acoustic");
+    setCategory(categories[0]?.name ?? "R&B");
+    setIsCategoryOpen(false);
     setError(null);
     if (audioInputRef.current) audioInputRef.current.value = "";
     if (coverInputRef.current) coverInputRef.current.value = "";
@@ -106,6 +159,7 @@ export function UploadSongModal() {
         category,
       });
 
+      addUploadedSong(uploaded);
       await refreshCatalog();
       resetForm();
       closeUploadSong();
@@ -120,14 +174,15 @@ export function UploadSongModal() {
   const categoryOptions =
     categories.length > 0
       ? categories.map((c) => c.name)
-      : ["Lo-Fi", "Synthwave", "Ambient", "Electronic", "Chillhop", "Acoustic"];
+      : ["R&B", "Hip-Hop", "Remix", "Acoustic"];
+  const CategoryIcon = getCategoryIcon(category);
 
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label="Upload song"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-pink-950/30 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 pt-[max(12px,env(safe-area-inset-top))] pb-[max(12px,env(safe-area-inset-bottom))] bg-pink-950/30 backdrop-blur-sm"
       onClick={handleClose}
     >
       <div
@@ -253,15 +308,24 @@ export function UploadSongModal() {
                 >
                   {t.songTitleLabel}
                 </label>
-                <input
-                  id="upload-title"
-                  type="text"
-                  maxLength={180}
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder={t.songTitlePlaceholder}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFF8FA] border border-pink-200 text-sm text-[#1F1523] placeholder-[#9A889D] focus:outline-none focus:border-pink-400"
-                />
+                <div className="relative flex items-center">
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-3 flex h-6 w-6 items-center justify-center rounded-lg bg-pink-100/90 text-pink-600"
+                  >
+                    <AudioLines className="w-3.5 h-3.5" />
+                  </span>
+                  <input
+                    id="upload-title"
+                    type="text"
+                    autoComplete="off"
+                    maxLength={180}
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder={t.songTitlePlaceholder}
+                    className="w-full pl-11 pr-3.5 py-2.5 rounded-xl bg-[#FFF8FA] border border-pink-200 hover:border-pink-300 text-sm font-medium text-[#1F1523] placeholder-[#9A889D] focus:outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-200/60 transition-all"
+                  />
+                </div>
               </div>
 
               <div>
@@ -271,49 +335,113 @@ export function UploadSongModal() {
                 >
                   {t.artistLabel}
                 </label>
-                <input
-                  id="upload-artist"
-                  type="text"
-                  list="existing-artists"
-                  maxLength={120}
-                  value={artist}
-                  onChange={(e) => setArtist(e.target.value)}
-                  placeholder={t.artistPlaceholder}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFF8FA] border border-pink-200 text-sm text-[#1F1523] placeholder-[#9A889D] focus:outline-none focus:border-pink-400"
-                />
-                <datalist id="existing-artists">
-                  {artists.map((a) => (
-                    <option key={a.id} value={a.name} />
-                  ))}
-                </datalist>
+                <div className="relative flex items-center">
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-3 flex h-6 w-6 items-center justify-center rounded-lg bg-pink-100/90 text-pink-600"
+                  >
+                    <UserRound className="w-3.5 h-3.5" />
+                  </span>
+                  <input
+                    id="upload-artist"
+                    type="text"
+                    autoComplete="off"
+                    maxLength={120}
+                    value={artist}
+                    onChange={(e) => setArtist(e.target.value)}
+                    placeholder={t.artistPlaceholder}
+                    className="w-full pl-11 pr-3.5 py-2.5 rounded-xl bg-[#FFF8FA] border border-pink-200 hover:border-pink-300 text-sm font-medium text-[#1F1523] placeholder-[#9A889D] focus:outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-200/60 transition-all"
+                  />
+                </div>
               </div>
             </div>
           </div>
 
           {/* Category */}
-          <div>
+          <div ref={categoryMenuRef} className="relative">
             <label
-              htmlFor="upload-category"
+              id="upload-category-label"
               className="block text-xs font-semibold uppercase tracking-wider text-[#7D6680] mb-1.5"
             >
               {t.categoryLabel}
             </label>
-            <select
-              id="upload-category"
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFF8FA] border border-pink-200 text-sm text-[#1F1523] focus:outline-none focus:border-pink-400 cursor-pointer"
+            <button
+              type="button"
+              aria-haspopup="listbox"
+              aria-expanded={isCategoryOpen}
+              aria-labelledby="upload-category-label"
+              onClick={() => setIsCategoryOpen((prev) => !prev)}
+              className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-[#FFF8FA] border text-sm font-medium text-[#1F1523] transition-all cursor-pointer touch-manipulation ${
+                isCategoryOpen
+                  ? "border-pink-400 ring-2 ring-pink-200/60"
+                  : "border-pink-200 hover:border-pink-300"
+              }`}
             >
-              {categoryOptions.map((catName) => (
-                <option
-                  key={catName}
-                  value={catName}
-                  className="bg-white text-[#1F1523]"
+              <span className="flex items-center gap-2.5 min-w-0">
+                <span
+                  aria-hidden="true"
+                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-pink-100/90 text-pink-600"
                 >
-                  {catName}
-                </option>
-              ))}
-            </select>
+                  <CategoryIcon className="w-3.5 h-3.5" />
+                </span>
+                <span className="truncate">{category}</span>
+              </span>
+              <span
+                aria-hidden="true"
+                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-pink-100/80 text-pink-500"
+              >
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                    isCategoryOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </span>
+            </button>
+
+            {isCategoryOpen && (
+              <ul
+                role="listbox"
+                aria-labelledby="upload-category-label"
+                className="absolute bottom-full left-0 right-0 mb-1.5 z-20 rounded-xl bg-white border border-pink-200 shadow-xl shadow-pink-500/15 p-1.5 max-h-48 overflow-y-auto overscroll-contain space-y-0.5"
+              >
+                {categoryOptions.map((catName) => {
+                  const ItemIcon = getCategoryIcon(catName);
+                  const selected = catName === category;
+                  return (
+                    <li key={catName} role="option" aria-selected={selected}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCategory(catName);
+                          setIsCategoryOpen(false);
+                        }}
+                        className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer touch-manipulation ${
+                          selected
+                            ? "bg-pink-100/90 text-pink-700"
+                            : "text-[#1F1523] hover:bg-pink-50"
+                        }`}
+                      >
+                        <span className="flex items-center gap-2.5 min-w-0">
+                          <span
+                            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg ${
+                              selected
+                                ? "bg-pink-500 text-white"
+                                : "bg-pink-50 text-pink-500"
+                            }`}
+                          >
+                            <ItemIcon className="w-3.5 h-3.5" />
+                          </span>
+                          <span className="truncate">{catName}</span>
+                        </span>
+                        {selected && (
+                          <Check className="w-4 h-4 shrink-0 text-pink-600" />
+                        )}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </div>
 
           {error && (

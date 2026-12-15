@@ -61,7 +61,7 @@ export function SearchView() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t.searchPlaceholder}
             aria-label="Search music"
-            className="w-full pl-12 pr-11 py-3.5 rounded-2xl bg-white border border-pink-200/80 text-sm sm:text-base text-[#1F1523] placeholder-[#9A889D] focus:outline-none focus:border-pink-400 shadow-sm transition-colors"
+            className="w-full pl-12 pr-11 py-3.5 rounded-2xl bg-white border border-pink-200/80 text-base text-[#1F1523] placeholder-[#9A889D] focus:outline-none focus:border-pink-400 shadow-sm transition-colors"
           />
           {query && (
             <button

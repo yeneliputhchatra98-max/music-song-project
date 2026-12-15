@@ -186,6 +186,7 @@ function normalizeCategory(raw: RawCategory): CategoryInfo {
 
 export interface BackendCatalogSnapshot {
   songs: Song[];
+  songPagination: SongPageResult["pagination"];
   albums: Album[];
   artists: Artist[];
   categories: CategoryInfo[];
@@ -194,10 +195,55 @@ export interface BackendCatalogSnapshot {
   recentlyPlayedIds: string[];
 }
 
+export interface SongPageResult {
+  songs: Song[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}
+
+export interface FetchSongPageOptions {
+  page: number;
+  limit: number;
+  category?: string;
+  sort?: string;
+  q?: string;
+  artist?: string;
+  album?: string;
+}
+
+export async function fetchSongPage(
+  options: FetchSongPageOptions
+): Promise<SongPageResult> {
+  const params = new URLSearchParams({
+    page: String(options.page),
+    limit: String(options.limit),
+  });
+
+  if (options.category) params.set("category", options.category);
+  if (options.sort) params.set("sort", options.sort);
+  if (options.q) params.set("q", options.q);
+  if (options.artist) params.set("artist", options.artist);
+  if (options.album) params.set("album", options.album);
+
+  const data = await apiRequest<{
+    songs: RawSong[];
+    pagination: SongPageResult["pagination"];
+  }>(`/api/songs?${params.toString()}`);
+
+  return {
+    songs: data.songs.map(normalizeSong),
+    pagination: data.pagination,
+  };
+}
+
 export async function fetchBackendCatalog(): Promise<BackendCatalogSnapshot> {
-  const [songs, albums, artists, categories, playlists, favorites, recent] =
+  const [songPage, albums, artists, categories, playlists, favorites, recent] =
     await Promise.all([
-      apiRequest<RawSong[]>("/api/songs"),
+      fetchSongPage({ page: 1, limit: 10 }),
       apiRequest<RawAlbum[]>("/api/albums"),
       apiRequest<RawArtist[]>("/api/artists"),
       apiRequest<RawCategory[]>("/api/categories"),
@@ -207,7 +253,8 @@ export async function fetchBackendCatalog(): Promise<BackendCatalogSnapshot> {
     ]);
 
   return {
-    songs: songs.map(normalizeSong),
+    songs: songPage.songs,
+    songPagination: songPage.pagination,
     albums: albums.map(normalizeAlbum),
     artists: artists.map(normalizeArtist),
     categories: categories.map(normalizeCategory),
@@ -371,4 +418,10 @@ export async function apiUpdateSong(
 
   const json = (await res.json()) as ApiResponse<RawSong>;
   return normalizeSong(json.data);
+}
+
+export async function apiDeleteSong(songId: string): Promise<void> {
+  await apiRequest<unknown>(`/api/songs/${encodeURIComponent(songId)}`, {
+    method: "DELETE",
+  });
 }

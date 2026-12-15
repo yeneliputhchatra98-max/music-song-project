@@ -25,11 +25,34 @@
 html,
 body {
   background: linear-gradient(145deg, #ffffff 0%, #fff4f8 48%, #ffe8f1 100%);
-  background-attachment: fixed;
   color: #1f1523;
   font-family: var(--next-font-roboto-slab), var(--next-font-battambang), serif;
   overflow-x: hidden;
   -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  touch-action: manipulation;
+}
+
+@media (min-width: 768px) {
+  html,
+  body {
+    background-attachment: fixed;
+  }
+}
+
+@media (max-width: 767px) {
+  input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
+/* Hide Chrome/Edge default black datalist arrow on inputs */
+input[list]::-webkit-calendar-picker-indicator {
+  display: none !important;
+  opacity: 0 !important;
+  pointer-events: none;
 }
 
 /* Subtle custom scrollbars for white/pink theme */
@@ -57,6 +80,20 @@ input[type="range"].music-slider {
   appearance: none;
   background: transparent;
   cursor: pointer;
+  touch-action: none;
+}
+
+@media (pointer: coarse) {
+  input[type="range"].music-slider::-webkit-slider-thumb {
+    height: 16px;
+    width: 16px;
+    margin-top: -6px;
+  }
+
+  input[type="range"].music-slider::-moz-range-thumb {
+    height: 16px;
+    width: 16px;
+  }
 }
 
 input[type="range"].music-slider:focus {
@@ -128,4 +165,72 @@ input[type="range"].music-slider::-moz-range-thumb {
 }
 .eq-bar-3 {
   animation: eq-bounce 0.85s ease-in-out infinite 0.3s;
+}
+
+/* Cute ambient background animations */
+@keyframes cute-blob-drift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  33% {
+    transform: translate3d(18px, -16px, 0) scale(1.06);
+  }
+  66% {
+    transform: translate3d(-14px, 12px, 0) scale(0.96);
+  }
+}
+
+@keyframes cute-float-up {
+  0% {
+    transform: translate3d(0, 14px, 0) rotate(-6deg) scale(0.85);
+    opacity: 0;
+  }
+  15% {
+    opacity: var(--cute-opacity, 0.45);
+  }
+  50% {
+    transform: translate3d(var(--cute-drift, 14px), -45vh, 0) rotate(8deg) scale(1.04);
+    opacity: var(--cute-opacity, 0.45);
+  }
+  85% {
+    opacity: calc(var(--cute-opacity, 0.45) * 0.7);
+  }
+  100% {
+    transform: translate3d(calc(var(--cute-drift, 14px) * -0.6), -92vh, 0) rotate(-8deg) scale(0.9);
+    opacity: 0;
+  }
+}
+
+@keyframes cute-twinkle {
+  0%, 100% {
+    transform: scale(0.6) rotate(0deg);
+    opacity: 0.16;
+  }
+  50% {
+    transform: scale(1.18) rotate(22deg);
+    opacity: 0.72;
+  }
+}
+
+.cute-blob {
+  animation: cute-blob-drift 14s ease-in-out infinite;
+  will-change: transform;
+}
+
+.cute-float-item {
+  animation: cute-float-up var(--cute-duration, 14s) ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.cute-sparkle {
+  animation: cute-twinkle var(--cute-duration, 3.6s) ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cute-blob,
+  .cute-float-item,
+  .cute-sparkle {
+    animation: none;
+  }
 }

@@ -1,9 +1,7 @@
 export type MusicCategory =
-  | "Lo-Fi"
-  | "Synthwave"
-  | "Ambient"
-  | "Electronic"
-  | "Chillhop"
+  | "R&B"
+  | "Hip-Hop"
+  | "Remix"
   | "Acoustic"
   | (string & {});
 

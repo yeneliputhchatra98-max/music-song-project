@@ -43,6 +43,30 @@ const SEED_CATEGORIES = [
     accentFrom: "#193022",
     accentTo: "#34D399",
   },
+  {
+    name: "R&B",
+    tagline: "Smooth grooves & soulful vibes",
+    accentFrom: "#3B1732",
+    accentTo: "#EC4899",
+  },
+  {
+    name: "Hip-Hop",
+    tagline: "Punchy beats & lyrical flow",
+    accentFrom: "#2B1B3D",
+    accentTo: "#A855F7",
+  },
+  {
+    name: "Remix",
+    tagline: "High-energy club & bass flips",
+    accentFrom: "#3D1628",
+    accentTo: "#F43F5E",
+  },
+  {
+    name: "មនោសញ្ចេតនា",
+    tagline: "បទចម្រៀងមនោសញ្ចេតនា ស្រទន់ ជ្រាលជ្រៅ",
+    accentFrom: "#3B1A2E",
+    accentTo: "#FB7185",
+  },
 ];
 
 const SEED_ARTISTS = [

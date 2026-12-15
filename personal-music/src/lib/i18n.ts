@@ -116,6 +116,10 @@ export interface Translations {
   // Player & Actions
   nowPlaying: string;
   editSong: string;
+  deleteSong: string;
+  deleteSongConfirmTitle: string;
+  deleteSongConfirmDesc: (title: string) => string;
+  deleting: string;
   addToPlaylist: string;
   removeFromPlaylist: string;
   addToFavorites: string;
@@ -131,6 +135,8 @@ export interface Translations {
   toastPlaylistEmpty: string;
   toastUploaded: (title: string) => string;
   toastUpdated: (title: string) => string;
+  toastDeletedSong: (title: string) => string;
+  toastFailedDeleteSong: string;
 
   // Modals
   createPlaylistModalTitle: string;
@@ -275,7 +281,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     artistsInLibrary: "Artists in Your Library",
     noResultsFor: (q) => `No results for "${q}"`,
     noResultsDesc:
-      "Try searching for another title, artist name, or genre like Lo-Fi or Acoustic.",
+      "Try searching for another title, artist name, or genre like R&B, Hip-Hop, Remix, or Acoustic.",
     songsHeading: "Songs",
     albumsHeading: "Albums",
     artistsHeading: "Artists",
@@ -283,6 +289,11 @@ export const TRANSLATIONS: Record<Language, Translations> = {
 
     nowPlaying: "Now Playing",
     editSong: "Edit song",
+    deleteSong: "Delete song",
+    deleteSongConfirmTitle: "Delete Song",
+    deleteSongConfirmDesc: (title) =>
+      `Are you sure you want to permanently delete "${title}" from your library?`,
+    deleting: "Deleting...",
     addToPlaylist: "Add to playlist",
     removeFromPlaylist: "Remove from playlist",
     addToFavorites: "Add to favorites",
@@ -298,6 +309,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     toastPlaylistEmpty: "This playlist has no songs yet",
     toastUploaded: (title) => `Uploaded "${title}"`,
     toastUpdated: (title) => `Updated "${title}"`,
+    toastDeletedSong: (title) => `Deleted "${title}"`,
+    toastFailedDeleteSong: "Failed to delete song",
 
     createPlaylistModalTitle: "New Playlist",
     playlistNameLabel: "Name",
@@ -448,6 +461,11 @@ export const TRANSLATIONS: Record<Language, Translations> = {
 
     nowPlaying: "កំពុងចាក់",
     editSong: "កែសម្រួលបទចម្រៀង",
+    deleteSong: "លុបបទចម្រៀង",
+    deleteSongConfirmTitle: "លុបបទចម្រៀង",
+    deleteSongConfirmDesc: (title) =>
+      `តើអ្នកពិតជាចង់លុបបទ "${title}" ចេញពីបណ្ណាល័យជាអចិន្ត្រៃយ៍មែនទេ?`,
+    deleting: "កំពុងលុប...",
     addToPlaylist: "បន្ថែមទៅបញ្ជីចាក់",
     removeFromPlaylist: "ដកចេញពីបញ្ជីចាក់",
     addToFavorites: "បន្ថែមទៅចូលចិត្ត",
@@ -463,6 +481,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     toastPlaylistEmpty: "បញ្ជីចាក់នេះមិនទាន់មានចម្រៀងទេ",
     toastUploaded: (title) => `បានបញ្ចូលបទ "${title}" រួចរាល់`,
     toastUpdated: (title) => `បានកែប្រែបទ "${title}" រួចរាល់`,
+    toastDeletedSong: (title) => `បានលុបបទ "${title}" រួចរាល់`,
+    toastFailedDeleteSong: "លុបបទចម្រៀងមិនបានជោគជ័យ",
 
     createPlaylistModalTitle: "បញ្ជីចាក់ថ្មី",
     playlistNameLabel: "ឈ្មោះបញ្ជីចាក់",

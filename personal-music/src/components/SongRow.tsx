@@ -30,6 +30,7 @@ export function SongRow({
     toggleFavorite,
     openAddToPlaylist,
     openEditSong,
+    openDeleteSong,
     showToast,
     t,
   } = useMusic();
@@ -65,6 +66,11 @@ export function SongRow({
   const handleRemove = (e: React.MouseEvent) => {
     e.stopPropagation();
     onRemoveFromPlaylist?.();
+  };
+
+  const handleDelete = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    openDeleteSong(song);
   };
 
   return (
@@ -200,13 +206,23 @@ export function SongRow({
           <ListPlus className="w-4 h-4" />
         </button>
 
-        {onRemoveFromPlaylist && (
+        {onRemoveFromPlaylist ? (
           <button
             type="button"
             onClick={handleRemove}
             aria-label={t.removeFromPlaylist}
             title={t.removeFromPlaylist}
-            className="p-1.5 rounded-full text-[#9A889D] hover:text-rose-500 transition-colors sm:opacity-0 sm:group-hover:opacity-100 cursor-pointer"
+            className="p-1.5 rounded-full text-[#9A889D] hover:text-rose-500 transition-colors sm:opacity-0 sm:group-hover:opacity-100 cursor-pointer touch-manipulation"
+          >
+            <Trash2 className="w-4 h-4" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={handleDelete}
+            aria-label={t.deleteSong}
+            title={t.deleteSong}
+            className="p-1.5 rounded-full text-[#9A889D] hover:text-rose-500 transition-colors sm:opacity-0 sm:group-hover:opacity-100 cursor-pointer touch-manipulation"
           >
             <Trash2 className="w-4 h-4" />
           </button>

@@ -10,11 +10,9 @@ const AUDIO_EXTENSIONS = new Set([".mp3", ".wav", ".ogg", ".flac", ".aac", ".m4a
 const IMAGE_EXTENSIONS = [".jpg", ".jpeg", ".png", ".webp", ".svg"];
 
 const DEFAULT_CATEGORIES = [
-  { name: "Lo-Fi", tagline: "Warm tape haze & study grooves", accentFrom: "#1E3A34", accentTo: "#39D98A" },
-  { name: "Synthwave", tagline: "Midnight drives & analog shimmer", accentFrom: "#3B1538", accentTo: "#FB7185" },
-  { name: "Ambient", tagline: "Weightless textures for deep focus", accentFrom: "#14263B", accentTo: "#38BDF8" },
-  { name: "Electronic", tagline: "Crisp pulses & architectural beats", accentFrom: "#1A1E42", accentTo: "#6366F1" },
-  { name: "Chillhop", tagline: "Downtempo Rhodes & mellow swing", accentFrom: "#382414", accentTo: "#F59E0B" },
+  { name: "R&B", tagline: "Smooth grooves & soulful vibes", accentFrom: "#3B1732", accentTo: "#EC4899" },
+  { name: "Hip-Hop", tagline: "Punchy beats & lyrical flow", accentFrom: "#2B1B3D", accentTo: "#A855F7" },
+  { name: "Remix", tagline: "High-energy club & bass flips", accentFrom: "#3D1628", accentTo: "#F43F5E" },
   { name: "Acoustic", tagline: "Intimate strings & morning light", accentFrom: "#193022", accentTo: "#34D399" },
 ];
 

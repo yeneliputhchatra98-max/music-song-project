@@ -40,14 +40,14 @@ export function CreatePlaylistModal() {
       role="dialog"
       aria-modal="true"
       aria-label="Create playlist"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-pink-950/30 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 pt-[max(12px,env(safe-area-inset-top))] pb-[max(12px,env(safe-area-inset-bottom))] bg-pink-950/30 backdrop-blur-sm"
       onClick={closeCreatePlaylist}
     >
       <div
-        className="w-full max-w-md rounded-2xl bg-white border border-pink-200 shadow-2xl shadow-pink-500/15 overflow-hidden"
+        className="w-full max-w-md max-h-[90dvh] flex flex-col rounded-2xl bg-white border border-pink-200 shadow-2xl shadow-pink-500/15 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-5 py-4 border-b border-pink-100 flex items-center justify-between">
+        <div className="px-5 py-4 border-b border-pink-100 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-pink-100 text-pink-600 flex items-center justify-center">
               <ListMusic className="w-4 h-4" />
@@ -66,7 +66,7 @@ export function CreatePlaylistModal() {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-5 space-y-4">
+        <form onSubmit={handleSubmit} className="p-5 space-y-4 overflow-y-auto overscroll-contain">
           <div>
             <label
               htmlFor="playlist-name"
