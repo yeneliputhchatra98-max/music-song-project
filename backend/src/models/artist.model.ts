@@ -18,22 +18,34 @@ const ARTIST_SELECT = `
     a.avatar_url,
     a.bio,
     a.created_at,
-    COALESCE(
-      (SELECT c.name
-       FROM songs s
-       JOIN categories c ON s.category_id = c.id
-       WHERE s.artist_id = a.id
-       GROUP BY c.id
-       ORDER BY COUNT(*) DESC
-       LIMIT 1),
-      (SELECT c.name
-       FROM albums al
-       JOIN categories c ON al.category_id = c.id
-       WHERE al.artist_id = a.id
-       LIMIT 1),
-      'Acoustic'
-    ) AS genre
+    COALESCE(sc.genre, ac.genre, 'Acoustic') AS genre
   FROM artists a
+  LEFT JOIN (
+    SELECT
+      ranked.artist_id,
+      ranked.genre
+    FROM (
+      SELECT
+        s.artist_id,
+        c.name AS genre,
+        ROW_NUMBER() OVER (
+          PARTITION BY s.artist_id
+          ORDER BY COUNT(*) DESC, c.id ASC
+        ) AS rn
+      FROM songs s
+      JOIN categories c ON s.category_id = c.id
+      GROUP BY s.artist_id, c.id, c.name
+    ) ranked
+    WHERE ranked.rn = 1
+  ) sc ON sc.artist_id = a.id
+  LEFT JOIN (
+    SELECT
+      al.artist_id,
+      MIN(c.name) AS genre
+    FROM albums al
+    JOIN categories c ON al.category_id = c.id
+    GROUP BY al.artist_id
+  ) ac ON ac.artist_id = a.id
 `;
 
 function mapArtistRow(row: ArtistRow): Artist {
