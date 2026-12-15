@@ -760,12 +760,23 @@ export function AudioAmplifierVisualizer({
         drawCurvedVuArc("R", vuRight, vuRightPeak);
       }
 
-      // ANALOG VU MULTIMETER
+      // ANALOG VU MULTIMETER — real-style dynamic VU bounce scaled by volume
       meterCtx.clearRect(0, 0, mWidth, mHeight);
-      const targetMeterLevel = Math.max(0, Math.min(1, currentVolume));
+      const clampedVol = Math.max(0, Math.min(1, currentVolume));
+      const stereoVu = Math.min(
+        1,
+        vuLeft * 0.46 + vuRight * 0.42 + bassEnergy * 0.34
+      );
+      const volGain = clampedVol === 0 ? 0 : 0.32 + clampedVol * 0.68;
+      const targetMeterLevel =
+        clampedVol === 0
+          ? 0
+          : playing
+            ? Math.max(0.08, Math.min(1, stereoVu * volGain))
+            : 0.04;
       meterLevel +=
         (targetMeterLevel - meterLevel) *
-        (targetMeterLevel > meterLevel ? 0.18 : 0.08);
+        (targetMeterLevel > meterLevel ? 0.32 : 0.12);
       const sweep = meterMaxAngle - meterMinAngle;
       const targetAngle = meterMinAngle + meterLevel * sweep;
       const clampedTargetAngle = Math.max(
@@ -774,7 +785,7 @@ export function AudioAmplifierVisualizer({
       );
       meterNeedleAngle +=
         (clampedTargetAngle - meterNeedleAngle) *
-        (clampedTargetAngle > meterNeedleAngle ? 0.24 : 0.11);
+        (clampedTargetAngle > meterNeedleAngle ? 0.34 : 0.14);
       meterNeedleAngle = Math.max(
         meterMinAngle,
         Math.min(meterMaxAngle, meterNeedleAngle)
@@ -782,7 +793,9 @@ export function AudioAmplifierVisualizer({
 
       const audioPeaking = playing && (vuLeft >= 0.82 || vuRight >= 0.82);
       const isAnalogClip =
-        meterLevel >= 0.82 || (meterLevel >= 0.7 && audioPeaking);
+        playing &&
+        clampedVol > 0 &&
+        (meterLevel >= 0.82 || (meterLevel >= 0.72 && audioPeaking));
       const isAnalogMaxed = meterLevel >= 0.94;
       const clipBlinkWave =
         0.5 + 0.5 * Math.sin(now * (isAnalogMaxed ? 0.026 : 0.017));
@@ -1152,7 +1165,7 @@ export function AudioAmplifierVisualizer({
 
   return (
     <>
-      <div className="relative w-full max-w-[360px] h-[196px] min-[375px]:h-[214px] min-[390px]:h-[240px] mx-auto flex items-center justify-center my-0.5">
+      <div className="relative w-full max-w-[360px] h-[196px] min-[375px]:h-[214px] min-[390px]:h-[234px] mx-auto flex items-center justify-center my-0.5 shrink-0">
         <canvas
           ref={sideVuCanvasRef}
           aria-label="Left and right curved stereo VU meters"
@@ -1218,10 +1231,10 @@ export function AudioAmplifierVisualizer({
         </div>
       </div>
 
-      <div className="w-full space-y-2 min-[390px]:space-y-3">{children}</div>
+      <div className="w-full space-y-2 min-[390px]:space-y-3 shrink-0">{children}</div>
 
       <div
-        className="w-full rounded-lg bg-white/95 border border-pink-100 px-3 min-[390px]:px-4 py-2 min-[390px]:py-2.5 relative overflow-hidden"
+        className="w-full rounded-lg bg-white/95 border border-pink-100 px-3 min-[390px]:px-4 py-2 min-[390px]:py-2.5 relative overflow-hidden shrink-0"
         style={{
           boxShadow: "0 8px 24px rgba(190,24,93,0.08)",
         }}

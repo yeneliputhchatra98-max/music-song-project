@@ -505,8 +505,8 @@ export function MusicPlayer() {
           aria-label="Now Playing"
           className="md:hidden fixed inset-0 z-50 h-screen supports-[height:100dvh]:h-dvh bg-[#FFF7FA] flex flex-col overflow-y-auto overflow-x-hidden overscroll-contain"
           style={{
-            paddingTop: "calc(10px + env(safe-area-inset-top))",
-            paddingBottom: "calc(16px + env(safe-area-inset-bottom))",
+            paddingTop: "calc(8px + env(safe-area-inset-top))",
+            paddingBottom: "calc(12px + env(safe-area-inset-bottom))",
             paddingLeft: "max(14px, env(safe-area-inset-left))",
             paddingRight: "max(14px, env(safe-area-inset-right))",
           }}
@@ -533,8 +533,8 @@ export function MusicPlayer() {
             <CuteBackgroundEffects variant="player" active />
           </div>
 
-          <div className="relative z-10 w-full max-w-[390px] mx-auto min-h-full flex-1 flex flex-col justify-between gap-2 min-[390px]:gap-3">
-            <div>
+          <div className="relative z-10 w-full max-w-[390px] mx-auto min-h-full flex-1 flex flex-col justify-between gap-2 min-[390px]:gap-2.5">
+            <div className="shrink-0">
               <div className="w-10 h-1 bg-[#EC4899]/60 rounded-full mx-auto mb-2" />
               <div className="flex items-center justify-between gap-2">
                 <button
@@ -712,7 +712,7 @@ export function MusicPlayer() {
             </AudioAmplifierVisualizer>
 
             <div
-              className="flex items-center gap-1.5 min-[380px]:gap-2 w-full rounded-md bg-white border border-[#EC4899]/50 px-2 min-[380px]:px-3 py-1.5"
+              className="flex items-center gap-1.5 min-[380px]:gap-2 w-full rounded-md bg-white border border-[#EC4899]/50 px-2 min-[380px]:px-3 py-1.5 shrink-0"
               style={{ boxShadow: "inset 0 0 15px rgba(236,72,153,0.08)" }}
             >
               <button
@@ -775,7 +775,7 @@ export function MusicPlayer() {
               </span>
             </div>
 
-            <div className="hidden [@media(min-height:820px)]:block text-center text-[9px] text-[#EC4899]/40 tracking-widest pb-0.5">
+            <div className="hidden [@media(min-height:860px)]:block text-center text-[9px] text-[#EC4899]/40 tracking-widest pb-0.5 shrink-0">
               <span className="animate-pulse">▮</span> root@player:~#
             </div>
           </div>
