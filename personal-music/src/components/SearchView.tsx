@@ -120,6 +120,8 @@ export function SearchView() {
                     <img
                       src={artist.avatar}
                       alt={artist.name}
+                      loading="lazy"
+                      decoding="async"
                       className="w-20 h-20 rounded-full object-cover mb-2.5 ring-2 ring-pink-200/80"
                     />
                     <p className="text-sm font-semibold text-[#1F1523] truncate w-full">
@@ -191,6 +193,8 @@ export function SearchView() {
                         <img
                           src={album.cover}
                           alt={album.title}
+                          loading="lazy"
+                          decoding="async"
                           className="w-full h-full object-cover"
                         />
                         <button
@@ -201,7 +205,7 @@ export function SearchView() {
                             playQueue(albumSongs, 0);
                           }}
                           aria-label={`Play ${album.title}`}
-                          className="absolute bottom-2 right-2 w-9 h-9 rounded-full bg-pink-500 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                          className="absolute bottom-2 right-2 w-9 h-9 rounded-full bg-pink-500 text-white flex items-center justify-center opacity-95 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity cursor-pointer touch-manipulation"
                         >
                           <Play className="w-4 h-4 fill-current ml-0.5" />
                         </button>
@@ -233,6 +237,8 @@ export function SearchView() {
                     <img
                       src={artist.avatar}
                       alt={artist.name}
+                      loading="lazy"
+                      decoding="async"
                       className="w-20 h-20 rounded-full object-cover mb-2.5 ring-2 ring-pink-200/80"
                     />
                     <p className="text-sm font-semibold text-[#1F1523] truncate w-full">

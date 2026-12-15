@@ -98,18 +98,18 @@ export function PlaylistDetailView() {
       </Link>
 
       {/* Playlist Hero */}
-      <header className="rounded-3xl bg-gradient-to-br from-white via-[#FFF0F6] to-[#FFDCEB] border border-pink-200/80 shadow-sm p-5 sm:p-7 flex flex-col sm:flex-row gap-6 items-start sm:items-end">
+      <header className="rounded-2xl sm:rounded-3xl bg-gradient-to-br from-white via-[#FFF0F6] to-[#FFDCEB] border border-pink-200/80 shadow-sm p-4 sm:p-7 flex flex-col sm:flex-row gap-4 sm:gap-6 items-start sm:items-end">
         <PlaylistArtwork
           songIds={playlist.songIds}
-          className="w-36 h-36 sm:w-44 sm:h-44 rounded-2xl shrink-0 shadow-xl shadow-pink-500/15"
+          className="w-28 h-28 sm:w-44 sm:h-44 rounded-2xl shrink-0 shadow-xl shadow-pink-500/15"
         />
 
-        <div className="flex-1 min-w-0 space-y-3">
+        <div className="flex-1 min-w-0 w-full space-y-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-pink-600">
               {t.playlistLabel}
             </p>
-            <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-[#1F1523] mt-1 break-words">
+            <h1 className="text-xl sm:text-4xl font-extrabold tracking-tight text-[#1F1523] mt-1 break-words">
               {playlist.name}
             </h1>
             <p className="text-sm text-[#6B5A6E] mt-1.5">
@@ -226,7 +226,7 @@ export function PlaylistDetailView() {
               value={addSearch}
               onChange={(e) => setAddSearch(e.target.value)}
               placeholder={t.findSongsPlaceholder}
-              className="w-full pl-9 pr-3 py-2 rounded-xl bg-white border border-pink-200/80 text-xs sm:text-sm text-[#1F1523] placeholder-[#9A889D] focus:outline-none focus:border-pink-400 shadow-sm"
+              className="w-full pl-9 pr-3 py-2 rounded-xl bg-white border border-pink-200/80 text-base sm:text-sm text-[#1F1523] placeholder-[#9A889D] focus:outline-none focus:border-pink-400 shadow-sm"
             />
           </div>
         </div>
@@ -248,6 +248,8 @@ export function PlaylistDetailView() {
                   <img
                     src={song.cover}
                     alt={song.album}
+                    loading="lazy"
+                    decoding="async"
                     className="w-10 h-10 rounded-lg object-cover shrink-0"
                   />
                   <div className="min-w-0">

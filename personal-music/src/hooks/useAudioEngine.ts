@@ -5,6 +5,11 @@ import { RepeatMode, Song } from "@/types/music";
 
 const VOLUME_STORAGE_KEY = "pmusic_volume_v1";
 const POSITION_STATE_SYNC_INTERVAL_MS = 1000;
+const DEFAULT_VOLUME_STEP = 0.1;
+
+function roundVolume(value: number): number {
+  return Math.round(Math.max(0, Math.min(1, value)) * 100) / 100;
+}
 
 interface UseAudioEngineOptions {
   songs?: Song[];
@@ -20,6 +25,7 @@ export interface AudioEngineState {
   duration: number;
   volume: number;
   isMuted: boolean;
+  supportsSoftwareVolume: boolean;
   isShuffle: boolean;
   repeatMode: RepeatMode;
   audioError: string | null;
@@ -37,6 +43,8 @@ export interface AudioEngineActions {
   playPrevious: () => void;
   seek: (timeInSeconds: number) => void;
   setVolume: (value: number) => void;
+  increaseVolume: (step?: number) => void;
+  decreaseVolume: (step?: number) => void;
   toggleMute: () => void;
   toggleShuffle: () => void;
   cycleRepeat: () => void;
@@ -53,6 +61,20 @@ function isIOSDevice(): boolean {
   return isClassicIOS || isIPadOS;
 }
 
+function detectSoftwareVolumeSupport(audio: HTMLAudioElement): boolean {
+  if (isIOSDevice()) return false;
+  const previousVolume = audio.volume;
+  const probeVolume = previousVolume > 0.5 ? 0.25 : 0.75;
+  try {
+    audio.volume = probeVolume;
+    const isWritable = Math.abs(audio.volume - probeVolume) < 0.05;
+    audio.volume = previousVolume;
+    return isWritable;
+  } catch {
+    return false;
+  }
+}
+
 function inferImageMimeType(url: string): string | undefined {
   const clean = url.split("?")[0]?.toLowerCase() ?? "";
   if (clean.endsWith(".jpg") || clean.endsWith(".jpeg")) return "image/jpeg";
@@ -64,11 +86,15 @@ function inferImageMimeType(url: string): string | undefined {
 }
 
 function buildMediaArtwork(coverUrl?: string): MediaImage[] {
-  if (!coverUrl || typeof window === "undefined") return [];
+  if (typeof window === "undefined") return [];
+
+  const isSvgFallback =
+    !coverUrl || coverUrl.split("?")[0]?.toLowerCase().endsWith(".svg");
+  const effectiveCover = isSvgFallback ? "/icon-512.png" : coverUrl;
 
   let absoluteSrc: string;
   try {
-    absoluteSrc = new URL(coverUrl, window.location.origin).href;
+    absoluteSrc = new URL(effectiveCover, window.location.origin).href;
   } catch {
     return [];
   }
@@ -108,6 +134,8 @@ export function useAudioEngine(
   const mediaSourceConnectedRef = useRef(false);
   const volumeStateRef = useRef(0.8);
   const isMutedRef = useRef(false);
+  const supportsSoftwareVolumeRef = useRef(true);
+  const isApplyingVolumeRef = useRef(false);
   const onSongPlayRef = useRef(onSongPlay);
   const hasUserInteractedRef = useRef(false);
   const lastPositionSyncAtRef = useRef(0);
@@ -121,6 +149,7 @@ export function useAudioEngine(
   const [duration, setDuration] = useState(songs[0]?.duration ?? 0);
   const [volume, setVolumeState] = useState(0.8);
   const [isMuted, setIsMuted] = useState(false);
+  const [supportsSoftwareVolume, setSupportsSoftwareVolume] = useState(true);
   const [isShuffle, setIsShuffle] = useState(false);
   const [repeatMode, setRepeatMode] = useState<RepeatMode>("off");
   const [audioError, setAudioError] = useState<string | null>(null);
@@ -302,22 +331,42 @@ export function useAudioEngine(
   }, [songs, syncMediaSessionMetadata]);
 
   const applyOutputGain = useCallback((vol: number, muted: boolean) => {
-    const clamped = Math.max(0, Math.min(1, vol));
+    const clamped = roundVolume(vol);
     volumeStateRef.current = clamped;
     isMutedRef.current = muted;
     const effective = muted ? 0 : clamped;
 
-    const gainNode = gainNodeRef.current;
     const audio = audioRef.current;
-    if (mediaSourceConnectedRef.current && gainNode) {
-      gainNode.gain.value = effective;
-      if (audio) {
-        audio.volume = 1;
+    const gainNode = gainNodeRef.current;
+    const audioCtx = audioCtxRef.current;
+
+    isApplyingVolumeRef.current = true;
+    try {
+      if (!supportsSoftwareVolumeRef.current) {
+        if (audio) {
+          audio.muted = muted;
+        }
+        return;
+      }
+
+      if (mediaSourceConnectedRef.current && gainNode) {
+        if (audioCtx && audioCtx.state === "running") {
+          const now = audioCtx.currentTime;
+          gainNode.gain.cancelScheduledValues(now);
+          gainNode.gain.setTargetAtTime(effective, now, 0.012);
+        } else {
+          gainNode.gain.value = effective;
+        }
+        if (audio) {
+          audio.volume = 1;
+          audio.muted = effective === 0;
+        }
+      } else if (audio) {
+        audio.volume = clamped;
         audio.muted = effective === 0;
       }
-    } else if (audio) {
-      audio.volume = clamped;
-      audio.muted = effective === 0;
+    } finally {
+      isApplyingVolumeRef.current = false;
     }
   }, []);
 
@@ -362,7 +411,13 @@ export function useAudioEngine(
         analyser.connect(gainNode);
         gainNode.connect(ctx.destination);
         mediaSourceConnectedRef.current = true;
-        audio.volume = 1;
+        isApplyingVolumeRef.current = true;
+        try {
+          audio.volume = 1;
+          audio.muted = isMutedRef.current || volumeStateRef.current === 0;
+        } finally {
+          isApplyingVolumeRef.current = false;
+        }
         gainNode.gain.value = isMutedRef.current ? 0 : volumeStateRef.current;
       }
 
@@ -444,13 +499,21 @@ export function useAudioEngine(
         audio.currentTime = 0;
       }
 
+      // Preserve current volume & mute state across song switches
+      applyOutputGain(volumeStateRef.current, isMutedRef.current);
+
       if (shouldAutoPlay) {
         startPlayback(song);
       } else {
         syncMediaSessionPositionState(true);
       }
     },
-    [startPlayback, syncMediaSessionMetadata, syncMediaSessionPositionState]
+    [
+      applyOutputGain,
+      startPlayback,
+      syncMediaSessionMetadata,
+      syncMediaSessionPositionState,
+    ]
   );
 
   const getNextSong = useCallback((autoEnded: boolean): Song | null => {
@@ -510,25 +573,43 @@ export function useAudioEngine(
     if (!isIOSDevice()) {
       audio.crossOrigin = "anonymous";
     }
+    const canSoftwareVolume = detectSoftwareVolumeSupport(audio);
+    supportsSoftwareVolumeRef.current = canSoftwareVolume;
+
     audio.preload = "metadata";
     audio.setAttribute("playsinline", "true");
     audio.setAttribute("webkit-playsinline", "true");
-    audio.volume = 0.8;
+    if (canSoftwareVolume) {
+      audio.volume = 0.8;
+    } else {
+      volumeStateRef.current = 1;
+      lastVolumeRef.current = 1;
+    }
     if (currentSongRef.current?.audioUrl) {
       audio.src = currentSongRef.current.audioUrl;
     }
     audioRef.current = audio;
 
     const restoreVolume = () => {
+      setSupportsSoftwareVolume(canSoftwareVolume);
+      if (!canSoftwareVolume) {
+        applyOutputGain(1, false);
+        lastVolumeRef.current = 1;
+        setVolumeState(1);
+        setIsMuted(false);
+        return;
+      }
+
       try {
         const saved = localStorage.getItem(VOLUME_STORAGE_KEY);
         if (saved !== null) {
           const parsed = Number(saved);
           if (Number.isFinite(parsed) && parsed >= 0 && parsed <= 1) {
-            applyOutputGain(parsed, parsed === 0);
-            lastVolumeRef.current = parsed > 0 ? parsed : 0.8;
-            setVolumeState(parsed);
-            setIsMuted(parsed === 0);
+            const rounded = roundVolume(parsed);
+            applyOutputGain(rounded, rounded === 0);
+            lastVolumeRef.current = rounded > 0 ? rounded : 0.8;
+            setVolumeState(rounded);
+            setIsMuted(rounded === 0);
           }
         }
       } catch {
@@ -589,6 +670,43 @@ export function useAudioEngine(
       syncMediaSessionPositionState(true);
     };
 
+    const handleVolumeChange = () => {
+      if (isApplyingVolumeRef.current) return;
+
+      if (!supportsSoftwareVolumeRef.current) {
+        if (isMutedRef.current !== audio.muted) {
+          isMutedRef.current = audio.muted;
+          setIsMuted(audio.muted);
+        }
+        return;
+      }
+
+      // When Web Audio GainNode handles volume scaling, audio.volume stays 1;
+      // mirror external mute state changes (e.g., browser/OS mute controls).
+      if (mediaSourceConnectedRef.current) {
+        if (isMutedRef.current !== audio.muted) {
+          isMutedRef.current = audio.muted;
+          setIsMuted(audio.muted);
+          if (gainNodeRef.current) {
+            gainNodeRef.current.gain.value = audio.muted
+              ? 0
+              : volumeStateRef.current;
+          }
+        }
+        return;
+      }
+
+      const nextVol = roundVolume(audio.volume);
+      const nextMuted = audio.muted || nextVol === 0;
+      volumeStateRef.current = nextVol;
+      isMutedRef.current = nextMuted;
+      setVolumeState(nextVol);
+      setIsMuted(nextMuted);
+      if (nextVol > 0) {
+        lastVolumeRef.current = nextVol;
+      }
+    };
+
     const handleError = () => {
       if (!currentSongRef.current) return;
       setIsPlaying(false);
@@ -627,6 +745,10 @@ export function useAudioEngine(
       }
       const actuallyPlaying = !audio.paused && !audio.ended;
       setIsPlaying(actuallyPlaying);
+      if (isMutedRef.current !== audio.muted) {
+        isMutedRef.current = audio.muted;
+        setIsMuted(audio.muted);
+      }
       syncMediaSessionPlaybackState(
         actuallyPlaying
           ? "playing"
@@ -651,6 +773,7 @@ export function useAudioEngine(
     audio.addEventListener("playing", handlePlaying);
     audio.addEventListener("pause", handlePause);
     audio.addEventListener("ratechange", handleRateChange);
+    audio.addEventListener("volumechange", handleVolumeChange);
     audio.addEventListener("error", handleError);
     audio.addEventListener("ended", handleEnded);
     document.addEventListener("visibilitychange", handleVisibilityChange);
@@ -668,6 +791,7 @@ export function useAudioEngine(
       audio.removeEventListener("playing", handlePlaying);
       audio.removeEventListener("pause", handlePause);
       audio.removeEventListener("ratechange", handleRateChange);
+      audio.removeEventListener("volumechange", handleVolumeChange);
       audio.removeEventListener("error", handleError);
       audio.removeEventListener("ended", handleEnded);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
@@ -814,7 +938,20 @@ export function useAudioEngine(
 
   const setVolume = useCallback(
     (value: number) => {
-      const clamped = Math.max(0, Math.min(1, value));
+      const clamped = roundVolume(value);
+
+      if (!supportsSoftwareVolumeRef.current) {
+        const nextMuted = clamped === 0;
+        applyOutputGain(1, nextMuted);
+        setVolumeState(1);
+        setIsMuted(nextMuted);
+        return;
+      }
+
+      if (clamped === 0 && volumeStateRef.current > 0) {
+        lastVolumeRef.current = volumeStateRef.current;
+      }
+
       applyOutputGain(clamped, clamped === 0);
       setVolumeState(clamped);
       setIsMuted(clamped === 0);
@@ -831,17 +968,62 @@ export function useAudioEngine(
   );
 
   const toggleMute = useCallback(() => {
-    if (isMuted || volume === 0) {
+    if (!supportsSoftwareVolumeRef.current) {
+      const nextMuted = !isMutedRef.current;
+      applyOutputGain(1, nextMuted);
+      setVolumeState(1);
+      setIsMuted(nextMuted);
+      return;
+    }
+
+    if (isMutedRef.current || volumeStateRef.current === 0) {
       const restored = lastVolumeRef.current > 0 ? lastVolumeRef.current : 0.8;
       applyOutputGain(restored, false);
       setVolumeState(restored);
       setIsMuted(false);
+      try {
+        localStorage.setItem(VOLUME_STORAGE_KEY, String(restored));
+      } catch {
+        // Ignore storage errors
+      }
     } else {
-      lastVolumeRef.current = volume;
-      applyOutputGain(volume, true);
+      if (volumeStateRef.current > 0) {
+        lastVolumeRef.current = volumeStateRef.current;
+      }
+      applyOutputGain(volumeStateRef.current, true);
       setIsMuted(true);
     }
-  }, [applyOutputGain, isMuted, volume]);
+  }, [applyOutputGain]);
+
+  const increaseVolume = useCallback(
+    (step = DEFAULT_VOLUME_STEP) => {
+      if (!supportsSoftwareVolumeRef.current) {
+        if (isMutedRef.current) {
+          toggleMute();
+        }
+        return;
+      }
+      const currentEffective = isMutedRef.current ? 0 : volumeStateRef.current;
+      const next = roundVolume(currentEffective + step);
+      setVolume(next);
+    },
+    [setVolume, toggleMute]
+  );
+
+  const decreaseVolume = useCallback(
+    (step = DEFAULT_VOLUME_STEP) => {
+      if (!supportsSoftwareVolumeRef.current) {
+        return;
+      }
+      const currentEffective = isMutedRef.current ? 0 : volumeStateRef.current;
+      const next = roundVolume(currentEffective - step);
+      if (currentEffective > 0 && next === 0) {
+        lastVolumeRef.current = currentEffective;
+      }
+      setVolume(next);
+    },
+    [setVolume]
+  );
 
   const toggleShuffle = useCallback(() => {
     setIsShuffle((prev) => !prev);
@@ -952,10 +1134,10 @@ export function useAudioEngine(
     };
   }, [pauseCurrent, playCurrent, playNext, playPrevious, seek]);
 
-  // Global keyboard shortcut: Space to toggle Play/Pause when not typing
+  // Global keyboard shortcuts: Space to Play/Pause, M to Mute/Unmute when not typing
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.code !== "Space" || !currentSongRef.current) return;
+      if (!currentSongRef.current || e.ctrlKey || e.metaKey || e.altKey) return;
       const target = e.target as HTMLElement | null;
       if (
         target &&
@@ -967,12 +1149,17 @@ export function useAudioEngine(
       ) {
         return;
       }
-      e.preventDefault();
-      togglePlay();
+      if (e.code === "Space") {
+        e.preventDefault();
+        togglePlay();
+      } else if (e.code === "KeyM") {
+        e.preventDefault();
+        toggleMute();
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [togglePlay]);
+  }, [toggleMute, togglePlay]);
 
   return {
     currentSong,
@@ -983,6 +1170,7 @@ export function useAudioEngine(
     duration,
     volume,
     isMuted,
+    supportsSoftwareVolume,
     isShuffle,
     repeatMode,
     audioError,
@@ -993,6 +1181,8 @@ export function useAudioEngine(
     playPrevious,
     seek,
     setVolume,
+    increaseVolume,
+    decreaseVolume,
     toggleMute,
     toggleShuffle,
     cycleRepeat,

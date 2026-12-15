@@ -122,6 +122,8 @@ export function SongRow({
         <img
           src={song.cover}
           alt={song.album}
+          loading="lazy"
+          decoding="async"
           className="w-full h-full object-cover"
         />
         <div

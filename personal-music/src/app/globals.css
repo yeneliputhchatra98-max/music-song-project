@@ -83,21 +83,14 @@ input[type="range"].music-slider {
   touch-action: none;
 }
 
-@media (pointer: coarse) {
-  input[type="range"].music-slider::-webkit-slider-thumb {
-    height: 16px;
-    width: 16px;
-    margin-top: -6px;
-  }
-
-  input[type="range"].music-slider::-moz-range-thumb {
-    height: 16px;
-    width: 16px;
-  }
-}
-
 input[type="range"].music-slider:focus {
   outline: none;
+}
+
+input[type="range"].music-slider:focus-visible {
+  outline: 2px solid rgba(236, 72, 153, 0.45);
+  outline-offset: 4px;
+  border-radius: 9999px;
 }
 
 input[type="range"].music-slider::-webkit-slider-runnable-track {
@@ -136,6 +129,19 @@ input[type="range"].music-slider::-moz-range-thumb {
   background: #ec4899;
   box-shadow: 0 2px 6px rgba(236, 72, 153, 0.35);
   transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+@media (pointer: coarse) {
+  input[type="range"].music-slider::-webkit-slider-thumb {
+    height: 18px;
+    width: 18px;
+    margin-top: -7px;
+  }
+
+  input[type="range"].music-slider::-moz-range-thumb {
+    height: 18px;
+    width: 18px;
+  }
 }
 
 /* Hide scrollbar utility for horizontal carousels */

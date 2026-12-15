@@ -28,7 +28,7 @@ export function Sidebar() {
   ];
 
   return (
-    <aside className="hidden md:flex md:w-64 lg:w-68 shrink-0 flex-col bg-white/85 backdrop-blur-xl border-r border-pink-200/70 h-full select-none">
+    <aside className="hidden md:flex md:w-56 lg:w-64 xl:w-68 shrink-0 flex-col bg-white/85 backdrop-blur-xl border-r border-pink-200/70 h-full select-none">
       {/* Brand header */}
       <div className="px-6 pt-6 pb-5 flex items-center gap-3">
         <Link
@@ -107,7 +107,7 @@ export function Sidebar() {
       <div className="mx-5 my-4 h-px bg-pink-200/70" />
 
       {/* Playlists section */}
-      <div className="flex-1 min-h-0 flex flex-col px-3 pb-4">
+      <div className="flex-1 min-h-0 flex flex-col px-3 pb-24">
         <div className="px-3 mb-2.5 flex items-center justify-between">
           <Link
             href="/playlists"

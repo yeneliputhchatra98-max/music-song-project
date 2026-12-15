@@ -226,6 +226,8 @@ export function HomeView() {
                   <img
                     src={song.cover}
                     alt={song.album}
+                    loading="lazy"
+                    decoding="async"
                     className="w-16 h-16 object-cover shrink-0"
                   />
                   <div className="min-w-0 flex-1 py-2">
@@ -294,6 +296,8 @@ export function HomeView() {
                     <img
                       src={album.cover}
                       alt={album.title}
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-300"
                     />
                     <button
@@ -417,6 +421,8 @@ export function HomeView() {
                   <img
                     src={artist.avatar}
                     alt={artist.name}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                   <button

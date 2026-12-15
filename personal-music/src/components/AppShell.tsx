@@ -8,6 +8,7 @@ import { DeleteSongModal } from "./DeleteSongModal";
 import { EditSongModal } from "./EditSongModal";
 import { MobileNav } from "./MobileNav";
 import { MusicPlayer } from "./MusicPlayer";
+import { PwaRegister } from "./PwaRegister";
 import { Sidebar } from "./Sidebar";
 import { UploadSongModal } from "./UploadSongModal";
 import { useMusic } from "@/hooks/MusicProvider";
@@ -16,14 +17,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { toastMessage } = useMusic();
 
   return (
-    <div className="relative flex h-dvh w-full overflow-hidden bg-gradient-to-br from-white via-[#FFF4F8] to-[#FFE7F0] text-[#1F1523]">
+    <div className="relative flex h-screen supports-[height:100dvh]:h-dvh w-full overflow-hidden bg-gradient-to-br from-white via-[#FFF4F8] to-[#FFE7F0] text-[#1F1523]">
+      <PwaRegister />
+
       {/* Cute Animated Pastel Background */}
       <CuteBackgroundEffects variant="app" active />
 
       {/* Desktop Left Sidebar */}
       <Suspense
         fallback={
-          <aside className="hidden md:flex md:w-64 lg:w-68 shrink-0 bg-white/85 border-r border-pink-200/70 h-full relative z-10" />
+          <aside className="hidden md:flex md:w-56 lg:w-64 xl:w-68 shrink-0 bg-white/85 border-r border-pink-200/70 h-full relative z-10" />
         }
       >
         <div className="relative z-10 flex shrink-0">
@@ -33,7 +36,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Main Scrollable Content Area */}
       <main className="relative z-10 flex-1 min-w-0 h-full overflow-y-auto overflow-x-hidden scroll-smooth overscroll-y-contain">
-        <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 pt-[calc(16px+env(safe-area-inset-top))] sm:pt-[calc(24px+env(safe-area-inset-top))] pb-[calc(156px+env(safe-area-inset-bottom))] md:pb-32">
+        <div className="max-w-7xl mx-auto pl-[max(14px,env(safe-area-inset-left))] pr-[max(14px,env(safe-area-inset-right))] sm:px-6 lg:px-8 pt-[calc(16px+env(safe-area-inset-top))] sm:pt-[calc(24px+env(safe-area-inset-top))] pb-[calc(160px+env(safe-area-inset-bottom))] md:pb-[calc(120px+env(safe-area-inset-bottom))]">
           {children}
         </div>
       </main>

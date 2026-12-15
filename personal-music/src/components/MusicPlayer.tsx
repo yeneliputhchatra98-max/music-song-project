@@ -1,20 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ChevronDown,
   ChevronUp,
   Heart,
   ListPlus,
   Loader2,
+  Minus,
   Pause,
   Pencil,
   Play,
+  Plus,
   Repeat,
   Repeat1,
   Shuffle,
   SkipBack,
   SkipForward,
+  Volume,
   Volume1,
   Volume2,
   VolumeX,
@@ -33,6 +36,7 @@ export function MusicPlayer() {
     duration,
     volume,
     isMuted,
+    supportsSoftwareVolume,
     isShuffle,
     repeatMode,
     audioError,
@@ -41,6 +45,8 @@ export function MusicPlayer() {
     playPrevious,
     seek,
     setVolume,
+    increaseVolume,
+    decreaseVolume,
     toggleMute,
     toggleShuffle,
     cycleRepeat,
@@ -54,6 +60,18 @@ export function MusicPlayer() {
   } = useMusic();
 
   const [isExpandedMobile, setIsExpandedMobile] = useState(false);
+  const [isAdjustingVolume, setIsAdjustingVolume] = useState(false);
+  const volumeFeedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null
+  );
+
+  useEffect(() => {
+    return () => {
+      if (volumeFeedbackTimerRef.current) {
+        clearTimeout(volumeFeedbackTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!isExpandedMobile) return;
@@ -74,10 +92,47 @@ export function MusicPlayer() {
   const volumePercent = Math.round(effectiveVolume * 100);
   const favorited = isFavorite(currentSong.id);
 
+  // 4-state icon: Muted (0%), Low (1–33%), Medium (34–66%), High (67–100%)
   const VolumeIcon =
-    effectiveVolume === 0 ? VolumeX : effectiveVolume < 0.5 ? Volume1 : Volume2;
+    isMuted || effectiveVolume === 0
+      ? VolumeX
+      : effectiveVolume <= 0.33
+        ? Volume
+        : effectiveVolume <= 0.66
+          ? Volume1
+          : Volume2;
 
   const RepeatIcon = repeatMode === "one" ? Repeat1 : Repeat;
+
+  const flashVolumeFeedback = () => {
+    setIsAdjustingVolume(true);
+    if (volumeFeedbackTimerRef.current) {
+      clearTimeout(volumeFeedbackTimerRef.current);
+    }
+    volumeFeedbackTimerRef.current = setTimeout(() => {
+      setIsAdjustingVolume(false);
+    }, 1200);
+  };
+
+  const handleVolumeSliderChange = (nextValue: number) => {
+    setVolume(nextValue);
+    flashVolumeFeedback();
+  };
+
+  const handleVolumeDown = () => {
+    decreaseVolume(0.1);
+    flashVolumeFeedback();
+  };
+
+  const handleVolumeUp = () => {
+    increaseVolume(0.1);
+    flashVolumeFeedback();
+  };
+
+  const handleToggleMute = () => {
+    toggleMute();
+    flashVolumeFeedback();
+  };
 
   const handleToggleFavorite = () => {
     toggleFavorite(currentSong.id);
@@ -97,13 +152,13 @@ export function MusicPlayer() {
       <div
         role="region"
         aria-label="Music player"
-        className="hidden md:block fixed bottom-0 inset-x-0 z-40 h-[88px] rounded-t-lg bg-white/95 border-t border-pink-300 px-5 lg:px-7"
+        className="hidden md:block fixed bottom-0 inset-x-0 z-40 min-h-[88px] rounded-t-lg bg-white/95 border-t border-pink-300 px-4 lg:px-7 pb-[env(safe-area-inset-bottom)]"
         style={{
           boxShadow:
             "0 -8px 30px rgba(236,72,153,0.10), inset 0 1px 0 rgba(255,255,255,0.9)",
         }}
       >
-        <div className="h-full max-w-[1600px] mx-auto grid grid-cols-[minmax(200px,1fr)_minmax(340px,1.5fr)_minmax(180px,1fr)] items-center gap-4">
+        <div className="h-[88px] max-w-[1600px] mx-auto grid grid-cols-[minmax(150px,1fr)_minmax(240px,1.3fr)_minmax(220px,1fr)] lg:grid-cols-[minmax(210px,1fr)_minmax(340px,1.4fr)_minmax(275px,1fr)] items-center gap-3 lg:gap-4">
           {/* Left */}
           <div className="flex items-center gap-3.5 min-w-0">
             <div
@@ -284,27 +339,89 @@ export function MusicPlayer() {
               <ListPlus className="w-[18px] h-[18px]" />
             </button>
 
-            <div className="flex items-center gap-2 w-32 lg:w-36">
+            {supportsSoftwareVolume ? (
+              <div className="flex items-center gap-1 lg:gap-1.5 min-w-0">
+                <button
+                  type="button"
+                  onClick={handleToggleMute}
+                  aria-label={isMuted ? t.unmute : t.mute}
+                  aria-pressed={isMuted}
+                  title={isMuted ? t.unmute : t.mute}
+                  className={`p-1.5 rounded-full transition-colors cursor-pointer shrink-0 ${
+                    isMuted
+                      ? "text-[#BE185D] bg-pink-100/80"
+                      : "text-[#EC4899]/75 hover:text-[#EC4899] hover:bg-pink-50"
+                  }`}
+                >
+                  <VolumeIcon className="w-[18px] h-[18px]" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleVolumeDown}
+                  disabled={effectiveVolume === 0}
+                  aria-label={t.volumeDown}
+                  title={t.volumeDown}
+                  className="w-6 h-6 rounded-full border border-pink-200/80 flex items-center justify-center text-[#EC4899]/80 hover:text-[#DB2777] hover:bg-pink-50 active:scale-90 disabled:opacity-35 disabled:cursor-not-allowed transition-all cursor-pointer shrink-0"
+                >
+                  <Minus className="w-3 h-3" />
+                </button>
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.01}
+                  value={effectiveVolume}
+                  onChange={(e) =>
+                    handleVolumeSliderChange(Number(e.target.value))
+                  }
+                  aria-label={t.volumeLabel}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={volumePercent}
+                  aria-valuetext={`${volumePercent}%`}
+                  className="music-slider w-16 md:w-20 lg:w-24 h-1.5 rounded-full shrink-0"
+                  style={{ background: sliderBg(volumePercent) }}
+                />
+                <button
+                  type="button"
+                  onClick={handleVolumeUp}
+                  disabled={!isMuted && volumePercent >= 100}
+                  aria-label={t.volumeUp}
+                  title={t.volumeUp}
+                  className="w-6 h-6 rounded-full border border-pink-200/80 flex items-center justify-center text-[#EC4899]/80 hover:text-[#DB2777] hover:bg-pink-50 active:scale-90 disabled:opacity-35 disabled:cursor-not-allowed transition-all cursor-pointer shrink-0"
+                >
+                  <Plus className="w-3 h-3" />
+                </button>
+                <span
+                  aria-live="polite"
+                  className={`text-[10px] font-bold tabular-nums w-8 text-right tracking-wider rounded px-1 py-0.5 transition-all shrink-0 ${
+                    isAdjustingVolume
+                      ? "bg-pink-100 text-[#BE185D]"
+                      : "text-[#EC4899]/80"
+                  }`}
+                >
+                  {volumePercent}%
+                </span>
+              </div>
+            ) : (
               <button
                 type="button"
-                onClick={toggleMute}
-                aria-label={isMuted ? "Unmute" : "Mute"}
-                className="p-1.5 text-[#EC4899]/70 hover:text-[#EC4899] transition-colors cursor-pointer"
+                onClick={handleToggleMute}
+                aria-label={isMuted ? t.unmute : t.mute}
+                aria-pressed={isMuted}
+                title={t.iosVolumeHint}
+                className={`min-h-[40px] px-3 rounded-full border flex items-center gap-1.5 text-[11px] font-bold transition-all cursor-pointer shrink-0 touch-manipulation ${
+                  isMuted
+                    ? "bg-[#EC4899] text-white border-[#DB2777]"
+                    : "bg-pink-50/70 text-[#DB2777] border-pink-200/90 hover:bg-pink-100/80"
+                }`}
               >
-                <VolumeIcon className="w-[18px] h-[18px]" />
+                <VolumeIcon className="w-4 h-4 shrink-0" />
+                <span className="truncate">
+                  {isMuted ? t.muted : t.iosVolumeShort}
+                </span>
               </button>
-              <input
-                type="range"
-                min={0}
-                max={1}
-                step={0.01}
-                value={effectiveVolume}
-                onChange={(e) => setVolume(Number(e.target.value))}
-                aria-label="Volume"
-                className="music-slider flex-1 h-1.5 rounded-full"
-                style={{ background: sliderBg(volumePercent) }}
-              />
-            </div>
+            )}
           </div>
         </div>
       </div>
@@ -331,17 +448,18 @@ export function MusicPlayer() {
           />
         </div>
 
-        <div className="px-3 py-2 flex items-center gap-2.5">
+        <div className="px-2.5 py-2 flex items-center gap-2">
           <button
             type="button"
             onClick={() => setIsExpandedMobile(true)}
             aria-label="Open full music player"
-            className="flex items-center gap-2.5 flex-1 min-w-0 text-left cursor-pointer"
+            className="flex items-center gap-2.5 flex-1 min-w-0 min-h-[44px] text-left cursor-pointer touch-manipulation"
           >
             <div className="relative w-10 h-10 overflow-hidden rounded-md shrink-0 border border-[#EC4899]/50">
               <img
                 src={currentSong.cover}
                 alt={currentSong.album}
+                decoding="async"
                 className="w-full h-full object-cover"
                 style={{ filter: "saturate(1.08) contrast(1.04)" }}
               />
@@ -357,12 +475,12 @@ export function MusicPlayer() {
             </div>
           </button>
 
-          <div className="flex items-center gap-1 shrink-0">
+          <div className="flex items-center gap-0.5 shrink-0">
             <button
               type="button"
               onClick={handleToggleFavorite}
               aria-label={favorited ? "Remove from favorites" : "Add to favorites"}
-              className={`p-2 transition-colors ${
+              className={`w-10 h-10 flex items-center justify-center rounded-full transition-colors touch-manipulation ${
                 favorited ? "text-[#BE185D]" : "text-[#EC4899]/50"
               }`}
             >
@@ -376,7 +494,7 @@ export function MusicPlayer() {
               type="button"
               onClick={togglePlay}
               aria-label={isPlaying ? "Pause" : "Play"}
-              className="w-9 h-9 rounded-full bg-gradient-to-br from-[#F472B6] via-[#EC4899] to-[#DB2777] text-white flex items-center justify-center active:scale-95 transition-transform ring-2 ring-pink-200/80 touch-manipulation"
+              className="w-10 h-10 rounded-full bg-gradient-to-br from-[#F472B6] via-[#EC4899] to-[#DB2777] text-white flex items-center justify-center active:scale-95 transition-transform ring-2 ring-pink-200/80 touch-manipulation"
               style={{ boxShadow: "0 4px 14px rgba(236,72,153,0.42)" }}
             >
               {isLoading ? (
@@ -392,7 +510,7 @@ export function MusicPlayer() {
               type="button"
               onClick={playNext}
               aria-label="Next track"
-              className="p-2 text-[#EC4899] active:scale-95 transition-transform"
+              className="w-10 h-10 flex items-center justify-center rounded-full text-[#EC4899] active:scale-95 transition-transform touch-manipulation"
             >
               <SkipForward className="w-[18px] h-[18px] fill-current" />
             </button>
@@ -406,7 +524,7 @@ export function MusicPlayer() {
           role="dialog"
           aria-modal="true"
           aria-label="Now Playing"
-          className="md:hidden fixed inset-0 z-50 h-dvh bg-[#FFF7FA] flex flex-col pl-[max(14px,env(safe-area-inset-left))] pr-[max(14px,env(safe-area-inset-right))] min-[390px]:px-5 pt-[calc(10px+env(safe-area-inset-top))] pb-[calc(16px+env(safe-area-inset-bottom))] overflow-y-auto overflow-x-hidden overscroll-contain"
+          className="md:hidden fixed inset-0 z-50 h-screen supports-[height:100dvh]:h-dvh bg-[#FFF7FA] flex flex-col pl-[max(14px,env(safe-area-inset-left))] pr-[max(14px,env(safe-area-inset-right))] min-[390px]:px-5 pt-[calc(10px+env(safe-area-inset-top))] pb-[calc(16px+env(safe-area-inset-bottom))] overflow-y-auto overflow-x-hidden overscroll-contain"
         >
           <div
             aria-hidden="true"
@@ -608,33 +726,96 @@ export function MusicPlayer() {
               </div>
             </AudioAmplifierVisualizer>
 
-            <div
-              className="flex items-center gap-2.5 min-[380px]:gap-3 w-full rounded-md bg-white border border-[#EC4899]/50 px-3 min-[380px]:px-4 py-2"
-              style={{ boxShadow: "inset 0 0 15px rgba(236,72,153,0.08)" }}
-            >
-              <button
-                type="button"
-                onClick={toggleMute}
-                aria-label={isMuted ? "Unmute" : "Mute"}
-                className="text-[#EC4899]/80 hover:text-[#EC4899] transition-colors shrink-0 p-1 touch-manipulation"
+            {supportsSoftwareVolume ? (
+              <div
+                className="flex items-center gap-0.5 min-[380px]:gap-1 w-full rounded-xl bg-white/95 border border-[#EC4899]/45 px-1.5 min-[380px]:px-2 py-1"
+                style={{ boxShadow: "inset 0 0 15px rgba(236,72,153,0.08)" }}
               >
-                <VolumeIcon className="w-4 h-4" />
-              </button>
-              <input
-                type="range"
-                min={0}
-                max={1}
-                step={0.01}
-                value={effectiveVolume}
-                onChange={(e) => setVolume(Number(e.target.value))}
-                aria-label="Volume"
-                className="music-slider flex-1 h-2 rounded-full"
-                style={{ background: sliderBg(volumePercent) }}
-              />
-              <span className="text-[10px] font-bold tabular-nums text-[#EC4899] w-8 text-right tracking-wider">
-                {volumePercent}%
-              </span>
-            </div>
+                <button
+                  type="button"
+                  onClick={handleToggleMute}
+                  aria-label={isMuted ? t.unmute : t.mute}
+                  aria-pressed={isMuted}
+                  className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center transition-colors shrink-0 touch-manipulation ${
+                    isMuted
+                      ? "text-[#BE185D] bg-pink-100/90"
+                      : "text-[#EC4899]/85 hover:text-[#EC4899] active:bg-pink-50"
+                  }`}
+                >
+                  <VolumeIcon className="w-[18px] h-[18px]" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleVolumeDown}
+                  disabled={effectiveVolume === 0}
+                  aria-label={t.volumeDown}
+                  className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-[#EC4899]/80 hover:text-[#DB2777] active:bg-pink-50 active:scale-90 disabled:opacity-35 disabled:cursor-not-allowed transition-all shrink-0 touch-manipulation"
+                >
+                  <Minus className="w-4 h-4" />
+                </button>
+                <div className="flex-1 min-w-0 min-h-[44px] flex items-center px-1">
+                  <input
+                    type="range"
+                    min={0}
+                    max={1}
+                    step={0.01}
+                    value={effectiveVolume}
+                    onChange={(e) =>
+                      handleVolumeSliderChange(Number(e.target.value))
+                    }
+                    aria-label={t.volumeLabel}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={volumePercent}
+                    aria-valuetext={`${volumePercent}%`}
+                    className="music-slider w-full h-2 rounded-full"
+                    style={{ background: sliderBg(volumePercent) }}
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={handleVolumeUp}
+                  disabled={!isMuted && volumePercent >= 100}
+                  aria-label={t.volumeUp}
+                  className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-[#EC4899]/80 hover:text-[#DB2777] active:bg-pink-50 active:scale-90 disabled:opacity-35 disabled:cursor-not-allowed transition-all shrink-0 touch-manipulation"
+                >
+                  <Plus className="w-4 h-4" />
+                </button>
+                <span
+                  aria-live="polite"
+                  className={`text-[10px] min-[380px]:text-[11px] font-bold tabular-nums w-8 min-[380px]:w-9 text-right tracking-wider rounded px-1 py-0.5 transition-colors shrink-0 ${
+                    isAdjustingVolume
+                      ? "bg-pink-100 text-[#BE185D]"
+                      : "text-[#EC4899]"
+                  }`}
+                >
+                  {volumePercent}%
+                </span>
+              </div>
+            ) : (
+              <div
+                className="flex items-center justify-between gap-2.5 w-full rounded-xl bg-white/95 border border-[#EC4899]/45 px-2.5 py-1.5"
+                style={{ boxShadow: "inset 0 0 15px rgba(236,72,153,0.08)" }}
+              >
+                <button
+                  type="button"
+                  onClick={handleToggleMute}
+                  aria-label={isMuted ? t.unmute : t.mute}
+                  aria-pressed={isMuted}
+                  className={`min-h-[44px] min-w-[44px] px-3.5 rounded-full border flex items-center justify-center gap-1.5 text-[12px] font-bold transition-all active:scale-95 shrink-0 touch-manipulation ${
+                    isMuted
+                      ? "bg-[#EC4899] text-white border-[#DB2777] shadow-[0_4px_12px_rgba(236,72,153,0.3)]"
+                      : "bg-pink-50/80 text-[#DB2777] border-pink-200/90 active:bg-pink-100"
+                  }`}
+                >
+                  <VolumeIcon className="w-[18px] h-[18px] shrink-0" />
+                  <span>{isMuted ? t.muted : t.mute}</span>
+                </button>
+                <p className="text-[11px] leading-snug text-[#7D6680] font-medium flex-1 text-right">
+                  {t.iosVolumeHint}
+                </p>
+              </div>
+            )}
 
             <div className="hidden [@media(min-height:820px)]:block text-center text-[9px] text-[#EC4899]/40 tracking-widest pb-0.5">
               <span className="animate-pulse">▮</span> root@player:~#

@@ -115,6 +115,14 @@ export interface Translations {
 
   // Player & Actions
   nowPlaying: string;
+  volumeLabel: string;
+  mute: string;
+  unmute: string;
+  muted: string;
+  volumeUp: string;
+  volumeDown: string;
+  iosVolumeHint: string;
+  iosVolumeShort: string;
   editSong: string;
   deleteSong: string;
   deleteSongConfirmTitle: string;
@@ -288,6 +296,14 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     playResults: "Play results",
 
     nowPlaying: "Now Playing",
+    volumeLabel: "Volume",
+    mute: "Mute",
+    unmute: "Unmute",
+    muted: "Muted",
+    volumeUp: "Volume up",
+    volumeDown: "Volume down",
+    iosVolumeHint: "Use side buttons or Control Center for volume",
+    iosVolumeShort: "Device volume",
     editSong: "Edit song",
     deleteSong: "Delete song",
     deleteSongConfirmTitle: "Delete Song",
@@ -460,6 +476,14 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     playResults: "ចាក់លទ្ធផល",
 
     nowPlaying: "កំពុងចាក់",
+    volumeLabel: "កម្រិតសំឡេង",
+    mute: "បិទសំឡេង",
+    unmute: "បើកសំឡេង",
+    muted: "បានបិទសំឡេង",
+    volumeUp: "បង្កើនសំឡេង",
+    volumeDown: "បន្ថយសំឡេង",
+    iosVolumeHint: "ប្រើប៊ូតុងសំឡេងទូរស័ព្ទ ឬ Control Center",
+    iosVolumeShort: "សំឡេងឧបករណ៍",
     editSong: "កែសម្រួលបទចម្រៀង",
     deleteSong: "លុបបទចម្រៀង",
     deleteSongConfirmTitle: "លុបបទចម្រៀង",
