@@ -2,6 +2,12 @@ import { ArtistModel, CategoryModel, SongModel } from "../models";
 import { LibrarySortOption, Song } from "../types/music.types";
 import { ApiError } from "../utils/apiError";
 import { extractAudioMetadata } from "../utils/audioMetadata";
+import {
+  removeLocalTempFile,
+  shouldUseCloudinary,
+  uploadAudioToCloudinary,
+  uploadCoverToCloudinary,
+} from "./cloudinary-upload.service";
 
 export const SongService = {
   async listSongs(query: {
@@ -91,6 +97,7 @@ export const SongService = {
     let durationSec = input.duration ?? 0;
     let title = input.title;
     let artistName = input.artist;
+    const useCloudinary = shouldUseCloudinary();
 
     if (input.audioFile) {
       const meta = await extractAudioMetadata(input.audioFile.path);
@@ -99,12 +106,45 @@ export const SongService = {
       if (!artistName && meta.artist) artistName = meta.artist;
     }
 
-    const audioUrl = input.audioFile
-      ? `/storage/music/${input.audioFile.filename}`
-      : input.audioUrl;
+    let audioUrl = input.audioUrl;
+    let coverUrl: string | null = input.cover ?? null;
 
-    if (!audioUrl) {
-      throw new ApiError(400, "Either an audio file or audioUrl is required");
+    try {
+      if (input.audioFile) {
+        if (useCloudinary) {
+          const uploadedAudio = await uploadAudioToCloudinary(
+            input.audioFile.path
+          );
+          audioUrl = uploadedAudio.url;
+          if (!durationSec && uploadedAudio.duration) {
+            durationSec = uploadedAudio.duration;
+          }
+        } else {
+          audioUrl = `/storage/music/${input.audioFile.filename}`;
+        }
+      }
+
+      if (!audioUrl) {
+        throw new ApiError(400, "Either an audio file or audioUrl is required");
+      }
+
+      if (input.coverFile) {
+        if (useCloudinary) {
+          const uploadedCover = await uploadCoverToCloudinary(
+            input.coverFile.path
+          );
+          coverUrl = uploadedCover.url;
+        } else {
+          coverUrl = `/storage/covers/${input.coverFile.filename}`;
+        }
+      }
+    } finally {
+      if (useCloudinary) {
+        await Promise.all([
+          removeLocalTempFile(input.audioFile?.path),
+          removeLocalTempFile(input.coverFile?.path),
+        ]);
+      }
     }
 
     let resolvedArtistId = input.artistId;
@@ -125,10 +165,6 @@ export const SongService = {
       const cat = await CategoryModel.findOrCreateByName(input.category.trim());
       resolvedCategoryId = cat.id;
     }
-
-    const coverUrl = input.coverFile
-      ? `/storage/covers/${input.coverFile.filename}`
-      : input.cover ?? null;
 
     return SongModel.create({
       title: title?.trim() || "Untitled Track",
@@ -178,9 +214,25 @@ export const SongService = {
       resolvedCategoryId = cat.id;
     }
 
-    const coverUrl = input.coverFile
-      ? `/storage/covers/${input.coverFile.filename}`
-      : input.cover;
+    const useCloudinary = shouldUseCloudinary();
+    let coverUrl = input.cover;
+
+    if (input.coverFile) {
+      try {
+        if (useCloudinary) {
+          const uploadedCover = await uploadCoverToCloudinary(
+            input.coverFile.path
+          );
+          coverUrl = uploadedCover.url;
+        } else {
+          coverUrl = `/storage/covers/${input.coverFile.filename}`;
+        }
+      } finally {
+        if (useCloudinary) {
+          await removeLocalTempFile(input.coverFile.path);
+        }
+      }
+    }
 
     const updated = await SongModel.updateById(id, {
       ...(input.title !== undefined && input.title.trim()

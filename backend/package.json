@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "seed": "tsx src/seed/seed.ts",
     "sync:music": "tsx src/seed/syncMusic.ts",
+    "migrate:cloudinary": "tsx src/seed/migrateToCloudinary.ts",
     "db:clear": "tsx src/seed/clear.ts"
   },
   "keywords": [],
