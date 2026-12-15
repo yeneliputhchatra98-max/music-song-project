@@ -430,7 +430,7 @@ export function MusicPlayer() {
             <CuteBackgroundEffects variant="player" active />
           </div>
 
-          <div className="w-full max-w-[390px] mx-auto min-h-full flex-1 flex flex-col justify-between gap-2 min-[400px]:gap-3">
+          <div className="w-full max-w-[390px] mx-auto min-h-full flex-1 flex flex-col justify-between gap-2 min-[390px]:gap-3">
             <div>
               <div className="w-10 h-1 bg-[#EC4899]/60 rounded-full mx-auto mb-2" />
               <div className="flex items-center justify-between gap-2">

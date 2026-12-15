@@ -1152,7 +1152,7 @@ export function AudioAmplifierVisualizer({
 
   return (
     <>
-      <div className="relative w-full max-w-[360px] h-[196px] min-[375px]:h-[214px] min-[400px]:h-[246px] mx-auto flex items-center justify-center my-0.5">
+      <div className="relative w-full max-w-[360px] h-[196px] min-[375px]:h-[214px] min-[390px]:h-[240px] mx-auto flex items-center justify-center my-0.5">
         <canvas
           ref={sideVuCanvasRef}
           aria-label="Left and right curved stereo VU meters"
@@ -1160,7 +1160,7 @@ export function AudioAmplifierVisualizer({
         />
 
         {/* Center Circular Album Cover */}
-        <div className="relative w-[148px] h-[148px] min-[375px]:w-[166px] min-[375px]:h-[166px] min-[400px]:w-[188px] min-[400px]:h-[188px] shrink-0 flex items-center justify-center">
+        <div className="relative w-[148px] h-[148px] min-[375px]:w-[166px] min-[375px]:h-[166px] min-[390px]:w-[184px] min-[390px]:h-[184px] shrink-0 flex items-center justify-center">
           <div
             ref={auraOuterRef}
             aria-hidden="true"
@@ -1218,10 +1218,10 @@ export function AudioAmplifierVisualizer({
         </div>
       </div>
 
-      <div className="w-full space-y-2 min-[400px]:space-y-3">{children}</div>
+      <div className="w-full space-y-2 min-[390px]:space-y-3">{children}</div>
 
       <div
-        className="w-full rounded-lg bg-white/95 border border-pink-100 px-3 min-[400px]:px-4 py-2 min-[400px]:py-2.5 relative overflow-hidden"
+        className="w-full rounded-lg bg-white/95 border border-pink-100 px-3 min-[390px]:px-4 py-2 min-[390px]:py-2.5 relative overflow-hidden"
         style={{
           boxShadow: "0 8px 24px rgba(190,24,93,0.08)",
         }}
@@ -1238,7 +1238,7 @@ export function AudioAmplifierVisualizer({
             <span className="text-[9px] font-bold tracking-widest text-[#F472B6]">
               SUB
             </span>
-            <div className="w-14 min-[380px]:w-16 h-1.5 bg-[#EC4899]/10 border border-[#EC4899]/30 overflow-hidden">
+            <div className="w-14 min-[390px]:w-16 h-1.5 bg-[#EC4899]/10 border border-[#EC4899]/30 overflow-hidden">
               <div
                 ref={bassMeterRef}
                 className="h-full transition-[width] duration-75"
@@ -1256,10 +1256,10 @@ export function AudioAmplifierVisualizer({
         <canvas
           ref={canvasRef}
           aria-label="Live audio bass equalizer"
-          className="w-full h-9 min-[400px]:h-11 block"
+          className="w-full h-9 min-[390px]:h-11 block"
         />
 
-        <div className="mt-2 pt-2 border-t border-pink-100 grid grid-cols-[minmax(0,1fr)_104px] min-[375px]:grid-cols-[minmax(0,1fr)_116px] min-[400px]:grid-cols-[minmax(0,1fr)_128px] gap-2.5 min-[400px]:gap-3 items-stretch">
+        <div className="mt-2 pt-2 border-t border-pink-100 grid grid-cols-[minmax(0,1fr)_104px] min-[375px]:grid-cols-[minmax(0,1fr)_116px] min-[390px]:grid-cols-[minmax(0,1fr)_126px] gap-2.5 min-[390px]:gap-3 items-stretch">
           <div className="min-w-0 flex flex-col justify-between">
             <div className="flex items-center justify-between mb-1">
               <span className="text-[9px] font-bold tracking-[0.12em] text-pink-500 uppercase">
@@ -1272,11 +1272,11 @@ export function AudioAmplifierVisualizer({
             <canvas
               ref={waveCanvasRef}
               aria-label="Horizontal stereo audio wave and VU meter"
-              className="w-full h-[78px] min-[400px]:h-[94px] block"
+              className="w-full h-[78px] min-[390px]:h-[92px] block"
             />
           </div>
 
-          <div className="min-w-0 border-l border-pink-100 pl-2.5 min-[400px]:pl-3 flex flex-col justify-between">
+          <div className="min-w-0 border-l border-pink-100 pl-2.5 min-[390px]:pl-3 flex flex-col justify-between">
             <div className="flex items-center justify-between mb-1">
               <span className="inline-flex items-center gap-1 text-[9px] font-bold tracking-[0.12em] text-pink-500 uppercase">
                 <span
@@ -1301,7 +1301,7 @@ export function AudioAmplifierVisualizer({
             <canvas
               ref={meterCanvasRef}
               aria-label="Analog multimeter with moving needle"
-              className="w-full h-[84px] min-[400px]:h-[100px] block"
+              className="w-full h-[84px] min-[390px]:h-[98px] block"
             />
           </div>
         </div>
