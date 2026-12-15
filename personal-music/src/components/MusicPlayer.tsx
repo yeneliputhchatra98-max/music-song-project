@@ -339,7 +339,7 @@ export function MusicPlayer() {
               <ListPlus className="w-[18px] h-[18px]" />
             </button>
 
-            {supportsSoftwareVolume ? (
+            {supportsSoftwareVolume && (
               <div className="flex items-center gap-1 lg:gap-1.5 min-w-0">
                 <button
                   type="button"
@@ -403,24 +403,6 @@ export function MusicPlayer() {
                   {volumePercent}%
                 </span>
               </div>
-            ) : (
-              <button
-                type="button"
-                onClick={handleToggleMute}
-                aria-label={isMuted ? t.unmute : t.mute}
-                aria-pressed={isMuted}
-                title={t.iosVolumeHint}
-                className={`min-h-[40px] px-3 rounded-full border flex items-center gap-1.5 text-[11px] font-bold transition-all cursor-pointer shrink-0 touch-manipulation ${
-                  isMuted
-                    ? "bg-[#EC4899] text-white border-[#DB2777]"
-                    : "bg-pink-50/70 text-[#DB2777] border-pink-200/90 hover:bg-pink-100/80"
-                }`}
-              >
-                <VolumeIcon className="w-4 h-4 shrink-0" />
-                <span className="truncate">
-                  {isMuted ? t.muted : t.iosVolumeShort}
-                </span>
-              </button>
             )}
           </div>
         </div>
@@ -524,7 +506,7 @@ export function MusicPlayer() {
           role="dialog"
           aria-modal="true"
           aria-label="Now Playing"
-          className="md:hidden fixed inset-0 z-50 h-screen supports-[height:100dvh]:h-dvh bg-[#FFF7FA] flex flex-col pl-[max(14px,env(safe-area-inset-left))] pr-[max(14px,env(safe-area-inset-right))] min-[390px]:px-5 pt-[calc(10px+env(safe-area-inset-top))] pb-[calc(16px+env(safe-area-inset-bottom))] overflow-y-auto overflow-x-hidden overscroll-contain"
+          className="md:hidden fixed inset-0 z-50 h-screen supports-[height:100dvh]:h-dvh bg-[#FFF7FA] flex flex-col pl-[max(14px,env(safe-area-inset-left))] pr-[max(14px,env(safe-area-inset-right))] min-[390px]:pl-[max(20px,env(safe-area-inset-left))] min-[390px]:pr-[max(20px,env(safe-area-inset-right))] pt-[calc(10px+env(safe-area-inset-top))] pb-[calc(18px+env(safe-area-inset-bottom))] overflow-y-auto overflow-x-hidden overscroll-contain"
         >
           <div
             aria-hidden="true"
@@ -548,7 +530,7 @@ export function MusicPlayer() {
             <CuteBackgroundEffects variant="player" active />
           </div>
 
-          <div className="w-full max-w-[390px] mx-auto min-h-full flex-1 flex flex-col justify-between gap-2 min-[390px]:gap-3">
+          <div className="w-full max-w-[420px] mx-auto min-h-full flex-1 flex flex-col justify-between gap-2.5 min-[375px]:gap-3.5 min-[412px]:gap-4">
             <div>
               <div className="w-10 h-1 bg-[#EC4899]/60 rounded-full mx-auto mb-2" />
               <div className="flex items-center justify-between gap-2">
@@ -556,7 +538,7 @@ export function MusicPlayer() {
                   type="button"
                   onClick={() => setIsExpandedMobile(false)}
                   aria-label="Minimize player"
-                  className="w-9 h-9 shrink-0 rounded-full bg-white/90 border border-pink-200/90 flex items-center justify-center text-[#EC4899] active:scale-95 transition-all shadow-[0_4px_12px_rgba(236,72,153,0.12)] touch-manipulation"
+                  className="w-10 h-10 min-w-[44px] min-h-[44px] shrink-0 rounded-full bg-white/90 border border-pink-200/90 flex items-center justify-center text-[#EC4899] active:scale-95 transition-all shadow-[0_4px_12px_rgba(236,72,153,0.12)] touch-manipulation"
                 >
                   <ChevronDown className="w-5 h-5" />
                 </button>
@@ -564,7 +546,7 @@ export function MusicPlayer() {
                   <p className="text-[9px] font-bold uppercase tracking-[0.22em] text-[#EC4899]/80">
                     {t.nowPlaying}
                   </p>
-                  <p className="text-[12px] font-bold text-[#1F1523] truncate mt-0.5">
+                  <p className="text-[12px] min-[390px]:text-[13px] font-bold text-[#1F1523] truncate mt-0.5">
                     {currentSong.album}
                   </p>
                 </div>
@@ -572,7 +554,7 @@ export function MusicPlayer() {
                   type="button"
                   onClick={() => openAddToPlaylist(currentSong)}
                   aria-label={t.addToPlaylist}
-                  className="w-9 h-9 shrink-0 rounded-full bg-white/90 border border-pink-200/90 flex items-center justify-center text-[#EC4899] active:scale-95 transition-all shadow-[0_4px_12px_rgba(236,72,153,0.12)] touch-manipulation"
+                  className="w-10 h-10 min-w-[44px] min-h-[44px] shrink-0 rounded-full bg-white/90 border border-pink-200/90 flex items-center justify-center text-[#EC4899] active:scale-95 transition-all shadow-[0_4px_12px_rgba(236,72,153,0.12)] touch-manipulation"
                 >
                   <ListPlus className="w-[18px] h-[18px]" />
                 </button>
@@ -726,98 +708,7 @@ export function MusicPlayer() {
               </div>
             </AudioAmplifierVisualizer>
 
-            {supportsSoftwareVolume ? (
-              <div
-                className="flex items-center gap-0.5 min-[380px]:gap-1 w-full rounded-xl bg-white/95 border border-[#EC4899]/45 px-1.5 min-[380px]:px-2 py-1"
-                style={{ boxShadow: "inset 0 0 15px rgba(236,72,153,0.08)" }}
-              >
-                <button
-                  type="button"
-                  onClick={handleToggleMute}
-                  aria-label={isMuted ? t.unmute : t.mute}
-                  aria-pressed={isMuted}
-                  className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center transition-colors shrink-0 touch-manipulation ${
-                    isMuted
-                      ? "text-[#BE185D] bg-pink-100/90"
-                      : "text-[#EC4899]/85 hover:text-[#EC4899] active:bg-pink-50"
-                  }`}
-                >
-                  <VolumeIcon className="w-[18px] h-[18px]" />
-                </button>
-                <button
-                  type="button"
-                  onClick={handleVolumeDown}
-                  disabled={effectiveVolume === 0}
-                  aria-label={t.volumeDown}
-                  className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-[#EC4899]/80 hover:text-[#DB2777] active:bg-pink-50 active:scale-90 disabled:opacity-35 disabled:cursor-not-allowed transition-all shrink-0 touch-manipulation"
-                >
-                  <Minus className="w-4 h-4" />
-                </button>
-                <div className="flex-1 min-w-0 min-h-[44px] flex items-center px-1">
-                  <input
-                    type="range"
-                    min={0}
-                    max={1}
-                    step={0.01}
-                    value={effectiveVolume}
-                    onChange={(e) =>
-                      handleVolumeSliderChange(Number(e.target.value))
-                    }
-                    aria-label={t.volumeLabel}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={volumePercent}
-                    aria-valuetext={`${volumePercent}%`}
-                    className="music-slider w-full h-2 rounded-full"
-                    style={{ background: sliderBg(volumePercent) }}
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={handleVolumeUp}
-                  disabled={!isMuted && volumePercent >= 100}
-                  aria-label={t.volumeUp}
-                  className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-[#EC4899]/80 hover:text-[#DB2777] active:bg-pink-50 active:scale-90 disabled:opacity-35 disabled:cursor-not-allowed transition-all shrink-0 touch-manipulation"
-                >
-                  <Plus className="w-4 h-4" />
-                </button>
-                <span
-                  aria-live="polite"
-                  className={`text-[10px] min-[380px]:text-[11px] font-bold tabular-nums w-8 min-[380px]:w-9 text-right tracking-wider rounded px-1 py-0.5 transition-colors shrink-0 ${
-                    isAdjustingVolume
-                      ? "bg-pink-100 text-[#BE185D]"
-                      : "text-[#EC4899]"
-                  }`}
-                >
-                  {volumePercent}%
-                </span>
-              </div>
-            ) : (
-              <div
-                className="flex items-center justify-between gap-2.5 w-full rounded-xl bg-white/95 border border-[#EC4899]/45 px-2.5 py-1.5"
-                style={{ boxShadow: "inset 0 0 15px rgba(236,72,153,0.08)" }}
-              >
-                <button
-                  type="button"
-                  onClick={handleToggleMute}
-                  aria-label={isMuted ? t.unmute : t.mute}
-                  aria-pressed={isMuted}
-                  className={`min-h-[44px] min-w-[44px] px-3.5 rounded-full border flex items-center justify-center gap-1.5 text-[12px] font-bold transition-all active:scale-95 shrink-0 touch-manipulation ${
-                    isMuted
-                      ? "bg-[#EC4899] text-white border-[#DB2777] shadow-[0_4px_12px_rgba(236,72,153,0.3)]"
-                      : "bg-pink-50/80 text-[#DB2777] border-pink-200/90 active:bg-pink-100"
-                  }`}
-                >
-                  <VolumeIcon className="w-[18px] h-[18px] shrink-0" />
-                  <span>{isMuted ? t.muted : t.mute}</span>
-                </button>
-                <p className="text-[11px] leading-snug text-[#7D6680] font-medium flex-1 text-right">
-                  {t.iosVolumeHint}
-                </p>
-              </div>
-            )}
-
-            <div className="hidden [@media(min-height:820px)]:block text-center text-[9px] text-[#EC4899]/40 tracking-widest pb-0.5">
+            <div className="hidden [@media(min-height:760px)]:block text-center text-[9px] text-[#EC4899]/40 tracking-widest pb-0.5">
               <span className="animate-pulse">▮</span> root@player:~#
             </div>
           </div>
