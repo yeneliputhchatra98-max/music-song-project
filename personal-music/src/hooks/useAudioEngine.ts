@@ -155,10 +155,16 @@ export function useAudioEngine(
   const [audioError, setAudioError] = useState<string | null>(null);
 
   const queueRef = useRef<Song[]>(queue);
+  const allSongsRef = useRef<Song[]>(songs);
   const currentSongRef = useRef<Song | null>(currentSong);
   const isShuffleRef = useRef(isShuffle);
   const repeatModeRef = useRef(repeatMode);
   const lastVolumeRef = useRef(0.8);
+  const pendingCanPlayCleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    allSongsRef.current = songs;
+  }, [songs]);
 
   useEffect(() => {
     onSongPlayRef.current = onSongPlay;
@@ -282,7 +288,16 @@ export function useAudioEngine(
     const active = currentSongRef.current;
 
     // If user already interacted, still keep currentSong metadata (title/artist/cover/category) fresh after edit
+    // and populate queue if it only had 0-1 songs when the full catalog arrived
     if (hasUserInteractedRef.current && active) {
+      if (queueRef.current.length <= 1 && songs.length > 1) {
+        queueRef.current = songs;
+        const rafQueueId = window.requestAnimationFrame(() => {
+          setQueue(songs);
+        });
+        return () => window.cancelAnimationFrame(rafQueueId);
+      }
+
       const updated = songs.find((s) => s.id === active.id);
       if (
         updated &&
@@ -431,44 +446,73 @@ export function useAudioEngine(
 
   const getAnalyser = useCallback(() => analyserRef.current, []);
 
+  const clearPendingCanPlay = useCallback(() => {
+    if (pendingCanPlayCleanupRef.current) {
+      pendingCanPlayCleanupRef.current();
+      pendingCanPlayCleanupRef.current = null;
+    }
+  }, []);
+
   const startPlayback = useCallback(
     (song: Song) => {
       const audio = audioRef.current;
       if (!audio) return;
 
+      clearPendingCanPlay();
       ensureAudioAnalyser();
       setIsLoading(true);
       const requestId = ++playRequestIdRef.current;
 
-      const playPromise = audio.play();
-      if (!playPromise) return;
+      const attemptPlay = (allowCanPlayRetry: boolean) => {
+        const playPromise = audio.play();
+        if (!playPromise) return;
 
-      playPromise
-        .then(() => {
-          if (playRequestIdRef.current !== requestId) return;
-          setIsPlaying(true);
-          setIsLoading(false);
-          setAudioError(null);
-          syncMediaSessionMetadata(song);
-          syncMediaSessionPlaybackState("playing");
-          syncMediaSessionPositionState(true);
-          onSongPlayRef.current?.(song);
-        })
-        .catch((err: unknown) => {
-          if (playRequestIdRef.current !== requestId) return;
-          const errName = (err as { name?: string })?.name;
-          if (errName === "AbortError") return;
-          setIsPlaying(false);
-          setIsLoading(false);
-          syncMediaSessionPlaybackState("paused");
-          setAudioError(
-            errName === "NotAllowedError"
-              ? "Tap Play to start audio playback."
-              : "Unable to start audio playback."
-          );
-        });
+        playPromise
+          .then(() => {
+            if (playRequestIdRef.current !== requestId) return;
+            clearPendingCanPlay();
+            setIsPlaying(true);
+            setIsLoading(false);
+            setAudioError(null);
+            syncMediaSessionMetadata(song);
+            syncMediaSessionPlaybackState("playing");
+            syncMediaSessionPositionState(true);
+            onSongPlayRef.current?.(song);
+          })
+          .catch((err: unknown) => {
+            if (playRequestIdRef.current !== requestId) return;
+            const errName = (err as { name?: string })?.name;
+            if (errName === "AbortError") {
+              // On iOS Safari, rapid src changes or 302 redirects can abort
+              // the immediate play() call; retry once the new track can play.
+              if (allowCanPlayRetry && audio.paused) {
+                const onReady = () => {
+                  pendingCanPlayCleanupRef.current = null;
+                  if (playRequestIdRef.current !== requestId) return;
+                  attemptPlay(false);
+                };
+                audio.addEventListener("canplay", onReady, { once: true });
+                pendingCanPlayCleanupRef.current = () => {
+                  audio.removeEventListener("canplay", onReady);
+                };
+              }
+              return;
+            }
+            setIsPlaying(false);
+            setIsLoading(false);
+            syncMediaSessionPlaybackState("paused");
+            setAudioError(
+              errName === "NotAllowedError"
+                ? "Tap Play to start audio playback."
+                : "Unable to start audio playback."
+            );
+          });
+      };
+
+      attemptPlay(true);
     },
     [
+      clearPendingCanPlay,
       ensureAudioAnalyser,
       syncMediaSessionMetadata,
       syncMediaSessionPlaybackState,
@@ -483,6 +527,7 @@ export function useAudioEngine(
       }
 
       const audio = audioRef.current;
+      clearPendingCanPlay();
       currentSongRef.current = song;
       setCurrentSong(song);
       setCurrentTime(0);
@@ -495,6 +540,8 @@ export function useAudioEngine(
       const targetUrl = new URL(song.audioUrl, window.location.origin).href;
       if (audio.src !== targetUrl) {
         audio.src = song.audioUrl;
+        // Explicitly reset the media pipeline for iOS Safari when switching tracks
+        audio.load();
       } else {
         audio.currentTime = 0;
       }
@@ -510,42 +557,58 @@ export function useAudioEngine(
     },
     [
       applyOutputGain,
+      clearPendingCanPlay,
       startPlayback,
       syncMediaSessionMetadata,
       syncMediaSessionPositionState,
     ]
   );
 
-  const getNextSong = useCallback((autoEnded: boolean): Song | null => {
-    const activeQueue = queueRef.current;
-    const activeSong = currentSongRef.current;
-    if (activeQueue.length === 0) return null;
-    if (!activeSong) return activeQueue[0];
-
-    if (autoEnded && repeatModeRef.current === "one") {
-      return activeSong;
+  const getActiveQueue = useCallback((): Song[] => {
+    const current = queueRef.current;
+    if (current.length > 1) return current;
+    const catalog = allSongsRef.current;
+    if (catalog.length > current.length) {
+      queueRef.current = catalog;
+      setQueue(catalog);
+      return catalog;
     }
-
-    const currentIdx = activeQueue.findIndex((s) => s.id === activeSong.id);
-
-    if (isShuffleRef.current && activeQueue.length > 1) {
-      let randIdx = currentIdx;
-      while (randIdx === currentIdx) {
-        randIdx = Math.floor(Math.random() * activeQueue.length);
-      }
-      return activeQueue[randIdx];
-    }
-
-    const nextIdx = currentIdx + 1;
-    if (nextIdx < activeQueue.length) {
-      return activeQueue[nextIdx];
-    }
-
-    if (autoEnded && repeatModeRef.current === "off") {
-      return null;
-    }
-    return activeQueue[0];
+    return current;
   }, []);
+
+  const getNextSong = useCallback(
+    (autoEnded: boolean): Song | null => {
+      const activeQueue = getActiveQueue();
+      const activeSong = currentSongRef.current;
+      if (activeQueue.length === 0) return null;
+      if (!activeSong) return activeQueue[0];
+
+      if (autoEnded && repeatModeRef.current === "one") {
+        return activeSong;
+      }
+
+      const currentIdx = activeQueue.findIndex((s) => s.id === activeSong.id);
+
+      if (isShuffleRef.current && activeQueue.length > 1) {
+        let randIdx = currentIdx;
+        while (randIdx === currentIdx) {
+          randIdx = Math.floor(Math.random() * activeQueue.length);
+        }
+        return activeQueue[randIdx];
+      }
+
+      const nextIdx = currentIdx + 1;
+      if (nextIdx < activeQueue.length) {
+        return activeQueue[nextIdx];
+      }
+
+      if (autoEnded && repeatModeRef.current === "off") {
+        return null;
+      }
+      return activeQueue[0];
+    },
+    [getActiveQueue]
+  );
 
   const getNextSongRef = useRef(getNextSong);
   const loadAndPlayRef = useRef(loadAndPlay);
@@ -576,15 +639,10 @@ export function useAudioEngine(
     const canSoftwareVolume = detectSoftwareVolumeSupport(audio);
     supportsSoftwareVolumeRef.current = canSoftwareVolume;
 
-    audio.preload = "metadata";
+    audio.preload = "auto";
     audio.setAttribute("playsinline", "true");
     audio.setAttribute("webkit-playsinline", "true");
-    if (canSoftwareVolume) {
-      audio.volume = 0.8;
-    } else {
-      volumeStateRef.current = 1;
-      lastVolumeRef.current = 1;
-    }
+    audio.volume = 0.8;
     if (currentSongRef.current?.audioUrl) {
       audio.src = currentSongRef.current.audioUrl;
     }
@@ -592,14 +650,6 @@ export function useAudioEngine(
 
     const restoreVolume = () => {
       setSupportsSoftwareVolume(canSoftwareVolume);
-      if (!canSoftwareVolume) {
-        applyOutputGain(1, false);
-        lastVolumeRef.current = 1;
-        setVolumeState(1);
-        setIsMuted(false);
-        return;
-      }
-
       try {
         const saved = localStorage.getItem(VOLUME_STORAGE_KEY);
         if (saved !== null) {
@@ -780,6 +830,7 @@ export function useAudioEngine(
 
     return () => {
       window.cancelAnimationFrame(rafId);
+      clearPendingCanPlay();
       audio.pause();
       audio.removeEventListener("timeupdate", handleTimeUpdate);
       audio.removeEventListener("loadedmetadata", handleDurationChange);
@@ -809,6 +860,7 @@ export function useAudioEngine(
     };
   }, [
     applyOutputGain,
+    clearPendingCanPlay,
     syncMediaSessionPlaybackState,
     syncMediaSessionPositionState,
   ]);
@@ -829,13 +881,18 @@ export function useAudioEngine(
   const pauseCurrent = useCallback(() => {
     const audio = audioRef.current;
     if (!audio) return;
+    clearPendingCanPlay();
     playRequestIdRef.current += 1;
     audio.pause();
     setIsPlaying(false);
     setIsLoading(false);
     syncMediaSessionPlaybackState(currentSongRef.current ? "paused" : "none");
     syncMediaSessionPositionState(true);
-  }, [syncMediaSessionPlaybackState, syncMediaSessionPositionState]);
+  }, [
+    clearPendingCanPlay,
+    syncMediaSessionPlaybackState,
+    syncMediaSessionPositionState,
+  ]);
 
   const togglePlay = useCallback(() => {
     const audio = audioRef.current;
@@ -903,7 +960,7 @@ export function useAudioEngine(
       return;
     }
 
-    const activeQueue = queueRef.current;
+    const activeQueue = getActiveQueue();
     const active = currentSongRef.current;
     if (activeQueue.length === 0 || !active) return;
 
@@ -911,7 +968,7 @@ export function useAudioEngine(
     const prevIdx =
       currentIdx <= 0 ? activeQueue.length - 1 : currentIdx - 1;
     loadAndPlay(activeQueue[prevIdx], true);
-  }, [loadAndPlay, syncMediaSessionPositionState]);
+  }, [getActiveQueue, loadAndPlay, syncMediaSessionPositionState]);
 
   const seek = useCallback(
     (timeInSeconds: number, fastSeek = false) => {
@@ -940,14 +997,6 @@ export function useAudioEngine(
     (value: number) => {
       const clamped = roundVolume(value);
 
-      if (!supportsSoftwareVolumeRef.current) {
-        const nextMuted = clamped === 0;
-        applyOutputGain(1, nextMuted);
-        setVolumeState(1);
-        setIsMuted(nextMuted);
-        return;
-      }
-
       if (clamped === 0 && volumeStateRef.current > 0) {
         lastVolumeRef.current = volumeStateRef.current;
       }
@@ -968,14 +1017,6 @@ export function useAudioEngine(
   );
 
   const toggleMute = useCallback(() => {
-    if (!supportsSoftwareVolumeRef.current) {
-      const nextMuted = !isMutedRef.current;
-      applyOutputGain(1, nextMuted);
-      setVolumeState(1);
-      setIsMuted(nextMuted);
-      return;
-    }
-
     if (isMutedRef.current || volumeStateRef.current === 0) {
       const restored = lastVolumeRef.current > 0 ? lastVolumeRef.current : 0.8;
       applyOutputGain(restored, false);
@@ -997,24 +1038,15 @@ export function useAudioEngine(
 
   const increaseVolume = useCallback(
     (step = DEFAULT_VOLUME_STEP) => {
-      if (!supportsSoftwareVolumeRef.current) {
-        if (isMutedRef.current) {
-          toggleMute();
-        }
-        return;
-      }
       const currentEffective = isMutedRef.current ? 0 : volumeStateRef.current;
       const next = roundVolume(currentEffective + step);
       setVolume(next);
     },
-    [setVolume, toggleMute]
+    [setVolume]
   );
 
   const decreaseVolume = useCallback(
     (step = DEFAULT_VOLUME_STEP) => {
-      if (!supportsSoftwareVolumeRef.current) {
-        return;
-      }
       const currentEffective = isMutedRef.current ? 0 : volumeStateRef.current;
       const next = roundVolume(currentEffective - step);
       if (currentEffective > 0 && next === 0) {
@@ -1084,43 +1116,60 @@ export function useAudioEngine(
     syncMediaSessionPositionState,
   ]);
 
-  // Register Media Session action handlers for iOS Lock Screen & Control Center
+  const mediaHandlersRef = useRef({
+    playCurrent,
+    pauseCurrent,
+    playPrevious,
+    playNext,
+    seek,
+  });
+
+  useEffect(() => {
+    mediaHandlersRef.current = {
+      playCurrent,
+      pauseCurrent,
+      playPrevious,
+      playNext,
+      seek,
+    };
+  }, [pauseCurrent, playCurrent, playNext, playPrevious, seek]);
+
+  // Register Media Session action handlers once for iOS Lock Screen & Control Center
+  // so iOS never loses or disables Next/Previous track controls mid-session.
   useEffect(() => {
     if (typeof navigator === "undefined" || !("mediaSession" in navigator)) {
       return;
     }
 
     setSafeMediaActionHandler("play", () => {
-      playCurrent();
+      mediaHandlersRef.current.playCurrent();
     });
     setSafeMediaActionHandler("pause", () => {
-      pauseCurrent();
+      mediaHandlersRef.current.pauseCurrent();
     });
     setSafeMediaActionHandler("stop", () => {
-      pauseCurrent();
-      seek(0);
+      mediaHandlersRef.current.pauseCurrent();
+      mediaHandlersRef.current.seek(0);
     });
     setSafeMediaActionHandler("previoustrack", () => {
-      playPrevious();
+      mediaHandlersRef.current.playPrevious();
     });
     setSafeMediaActionHandler("nexttrack", () => {
-      playNext();
+      mediaHandlersRef.current.playNext();
     });
     setSafeMediaActionHandler("seekto", (details) => {
       if (typeof details.seekTime === "number") {
-        seek(details.seekTime, Boolean(details.fastSeek));
+        mediaHandlersRef.current.seek(
+          details.seekTime,
+          Boolean(details.fastSeek)
+        );
       }
     });
-    setSafeMediaActionHandler("seekbackward", (details) => {
-      const offset = details.seekOffset ?? 10;
-      const current = audioRef.current?.currentTime ?? 0;
-      seek(current - offset);
-    });
-    setSafeMediaActionHandler("seekforward", (details) => {
-      const offset = details.seekOffset ?? 10;
-      const current = audioRef.current?.currentTime ?? 0;
-      seek(current + offset);
-    });
+    // Intentionally do NOT register seekbackward/seekforward:
+    // On iOS Safari, registering seekbackward/seekforward replaces the
+    // Lock Screen & Control Center Previous/Next Track buttons with +/-10s.
+    setSafeMediaActionHandler("seekbackward", null);
+    setSafeMediaActionHandler("seekforward", null);
 
     return () => {
       setSafeMediaActionHandler("play", null);
@@ -1129,10 +1178,8 @@ export function useAudioEngine(
       setSafeMediaActionHandler("previoustrack", null);
       setSafeMediaActionHandler("nexttrack", null);
       setSafeMediaActionHandler("seekto", null);
-      setSafeMediaActionHandler("seekbackward", null);
-      setSafeMediaActionHandler("seekforward", null);
     };
-  }, [pauseCurrent, playCurrent, playNext, playPrevious, seek]);
+  }, []);
 
   // Global keyboard shortcuts: Space to Play/Pause, M to Mute/Unmute when not typing
   useEffect(() => {

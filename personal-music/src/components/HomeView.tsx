@@ -216,7 +216,14 @@ export function HomeView() {
                 <button
                   key={song.id}
                   type="button"
-                  onClick={() => playSong(song, recentlyPlayedSongs)}
+                  onClick={() =>
+                    playSong(
+                      song,
+                      recentlyPlayedSongs.length > 1
+                        ? recentlyPlayedSongs
+                        : allSongs
+                    )
+                  }
                   className={`group flex items-center gap-3.5 pr-3.5 rounded-2xl overflow-hidden text-left transition-all duration-200 cursor-pointer border shadow-sm ${
                     isCurrent
                       ? "bg-pink-100/90 border-pink-300"
