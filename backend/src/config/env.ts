@@ -16,6 +16,9 @@ const envSchema = z.object({
   DB_NAME: z.string().min(1).default("personal_music"),
   DB_SSL_CA: z.string().optional(),
   STORAGE_DIR: z.string().min(1).default("storage"),
+  CLOUDINARY_CLOUD_NAME: z.string().optional(),
+  CLOUDINARY_API_KEY: z.string().optional(),
+  CLOUDINARY_API_SECRET: z.string().optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);
