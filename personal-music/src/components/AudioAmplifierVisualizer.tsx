@@ -132,7 +132,7 @@ export function AudioAmplifierVisualizer({
         return;
       }
 
-      const playing = isPlayingRef.current;
+      const playing = isPlayingRef.current && volumeRef.current > 0;
       const currentVolume = volumeRef.current;
       const analyser = getAnalyser();
       let hasLiveSignal = false;

@@ -52,17 +52,15 @@ export interface AudioEngineActions {
   getAnalyser: () => AnalyserNode | null;
 }
 
-function isIOSDevice(): boolean {
-  if (typeof navigator === "undefined") return false;
-  const ua = navigator.userAgent || "";
-  const isClassicIOS = /iPad|iPhone|iPod/.test(ua);
-  const isIPadOS =
-    navigator.platform === "MacIntel" && (navigator.maxTouchPoints ?? 0) > 1;
-  return isClassicIOS || isIPadOS;
-}
-
 function detectSoftwareVolumeSupport(audio: HTMLAudioElement): boolean {
-  if (isIOSDevice()) return false;
+  if (typeof window !== "undefined") {
+    const hasWebAudio = Boolean(
+      window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext })
+          .webkitAudioContext
+    );
+    if (hasWebAudio) return true;
+  }
   const previousVolume = audio.volume;
   const probeVolume = previousVolume > 0.5 ? 0.25 : 0.75;
   try {
@@ -72,6 +70,22 @@ function detectSoftwareVolumeSupport(audio: HTMLAudioElement): boolean {
     return isWritable;
   } catch {
     return false;
+  }
+}
+
+function enableIOSPlaybackAudioSession(): void {
+  if (typeof navigator === "undefined" || !("audioSession" in navigator)) {
+    return;
+  }
+  try {
+    const audioSession = (
+      navigator as unknown as { audioSession?: { type: string } }
+    ).audioSession;
+    if (audioSession && audioSession.type !== "playback") {
+      audioSession.type = "playback";
+    }
+  } catch {
+    // Ignore unsupported audioSession API
   }
 }
 
@@ -357,13 +371,6 @@ export function useAudioEngine(
 
     isApplyingVolumeRef.current = true;
     try {
-      if (!supportsSoftwareVolumeRef.current) {
-        if (audio) {
-          audio.muted = muted;
-        }
-        return;
-      }
-
       if (mediaSourceConnectedRef.current && gainNode) {
         if (audioCtx && audioCtx.state === "running") {
           const now = audioCtx.currentTime;
@@ -371,13 +378,24 @@ export function useAudioEngine(
           gainNode.gain.setTargetAtTime(effective, now, 0.012);
         } else {
           gainNode.gain.value = effective;
+          if (audioCtx && audio && !audio.paused) {
+            void audioCtx.resume().catch(() => {});
+          }
         }
         if (audio) {
-          audio.volume = 1;
+          try {
+            audio.volume = 1;
+          } catch {
+            // Ignore read-only audio.volume on iOS Safari
+          }
           audio.muted = effective === 0;
         }
       } else if (audio) {
-        audio.volume = clamped;
+        try {
+          audio.volume = clamped;
+        } catch {
+          // Ignore read-only audio.volume on iOS Safari
+        }
         audio.muted = effective === 0;
       }
     } finally {
@@ -389,13 +407,9 @@ export function useAudioEngine(
     const audio = audioRef.current;
     if (!audio || typeof window === "undefined") return;
 
-    // On iOS Safari, routing an HTMLAudioElement through Web Audio
-    // (createMediaElementSource) causes iOS to suspend audio when the screen
-    // locks or the user switches apps. Keep native HTML5 audio pipeline on iOS
-    // so background playback, Lock Screen, and Control Center stay reliable.
-    if (isIOSDevice()) {
-      return;
-    }
+    // Tell iOS 17+ Safari to treat Web Audio as media playback so it plays
+    // even when the iPhone hardware Silent switch is enabled.
+    enableIOSPlaybackAudioSession();
 
     try {
       if (!audioCtxRef.current) {
@@ -407,7 +421,7 @@ export function useAudioEngine(
         const ctx = new AudioCtx();
         const analyser = ctx.createAnalyser();
         analyser.fftSize = 2048;
-        analyser.smoothingTimeConstant = 0.2;
+        analyser.smoothingTimeConstant = 0.25;
         const gainNode = ctx.createGain();
         gainNode.gain.value = isMutedRef.current ? 0 : volumeStateRef.current;
         audioCtxRef.current = ctx;
@@ -428,7 +442,11 @@ export function useAudioEngine(
         mediaSourceConnectedRef.current = true;
         isApplyingVolumeRef.current = true;
         try {
-          audio.volume = 1;
+          try {
+            audio.volume = 1;
+          } catch {
+            // Ignore read-only audio.volume on iOS Safari
+          }
           audio.muted = isMutedRef.current || volumeStateRef.current === 0;
         } finally {
           isApplyingVolumeRef.current = false;
@@ -436,8 +454,8 @@ export function useAudioEngine(
         gainNode.gain.value = isMutedRef.current ? 0 : volumeStateRef.current;
       }
 
-      if (ctx.state === "suspended") {
-        void ctx.resume();
+      if (ctx.state !== "running") {
+        void ctx.resume().catch(() => {});
       }
     } catch {
       // Gracefully fall back if Web Audio API is unavailable
@@ -631,11 +649,9 @@ export function useAudioEngine(
     if (audioRef.current) return;
 
     const audio = new Audio();
-    // Avoid crossOrigin on iOS where Web Audio isn't attached, preventing
-    // unnecessary CORS preflight issues on background redirects/streams.
-    if (!isIOSDevice()) {
-      audio.crossOrigin = "anonymous";
-    }
+    // Required before setting src so Web Audio AnalyserNode & GainNode can
+    // process cross-origin streamed tracks on iPhone, Android, and Desktop.
+    audio.crossOrigin = "anonymous";
     const canSoftwareVolume = detectSoftwareVolumeSupport(audio);
     supportsSoftwareVolumeRef.current = canSoftwareVolume;
 
@@ -697,6 +713,9 @@ export function useAudioEngine(
     const handlePlay = () => {
       setIsPlaying(true);
       setAudioError(null);
+      if (audioCtxRef.current && audioCtxRef.current.state !== "running") {
+        void audioCtxRef.current.resume().catch(() => {});
+      }
       syncMediaSessionPlaybackState("playing");
       syncMediaSessionPositionState(true);
     };
@@ -705,6 +724,9 @@ export function useAudioEngine(
       setIsPlaying(true);
       setIsLoading(false);
       setAudioError(null);
+      if (audioCtxRef.current && audioCtxRef.current.state !== "running") {
+        void audioCtxRef.current.resume().catch(() => {});
+      }
       syncMediaSessionPlaybackState("playing");
       syncMediaSessionPositionState(true);
     };
@@ -808,7 +830,11 @@ export function useAudioEngine(
       );
       syncMediaSessionPositionState(true);
 
-      if (actuallyPlaying && audioCtxRef.current?.state === "suspended") {
+      if (
+        actuallyPlaying &&
+        audioCtxRef.current &&
+        audioCtxRef.current.state !== "running"
+      ) {
         void audioCtxRef.current.resume().catch(() => {});
       }
     };
@@ -1001,6 +1027,11 @@ export function useAudioEngine(
         lastVolumeRef.current = volumeStateRef.current;
       }
 
+      // Ensure Web Audio GainNode is attached & awake on user gesture
+      // so volume slider & +/- buttons actually control loudness on iPhone.
+      if (audioRef.current && !audioRef.current.paused) {
+        ensureAudioAnalyser();
+      }
       applyOutputGain(clamped, clamped === 0);
       setVolumeState(clamped);
       setIsMuted(clamped === 0);
@@ -1013,7 +1044,7 @@ export function useAudioEngine(
         // Ignore storage errors
       }
     },
-    [applyOutputGain]
+    [applyOutputGain, ensureAudioAnalyser]
   );
 
   const toggleMute = useCallback(() => {
