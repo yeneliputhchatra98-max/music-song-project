@@ -167,38 +167,38 @@ export function LibraryView() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 flex-wrap">
+        <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap">
           <button
             type="button"
             disabled={filteredSongs.length === 0}
             onClick={() => playQueue(filteredSongs, 0)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 disabled:opacity-40 text-white text-sm font-bold shadow-md shadow-pink-500/20 transition-all cursor-pointer"
+            className="inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-full bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 disabled:opacity-40 text-white text-xs sm:text-sm font-bold shadow-md shadow-pink-500/20 transition-all cursor-pointer touch-manipulation"
           >
-            <Play className="w-4 h-4 fill-current" />
+            <Play className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-current" />
             {t.playAll}
           </button>
           <button
             type="button"
             disabled={filteredSongs.length === 0}
             onClick={() => playQueue(filteredSongs, 0, true)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white hover:bg-pink-50 disabled:opacity-40 border border-pink-200 text-[#1F1523] text-sm font-semibold shadow-sm transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-full bg-white hover:bg-pink-50 disabled:opacity-40 border border-pink-200 text-[#1F1523] text-xs sm:text-sm font-semibold shadow-sm transition-colors cursor-pointer touch-manipulation"
           >
-            <Shuffle className="w-4 h-4 text-pink-500" />
+            <Shuffle className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-pink-500" />
             {t.shuffle}
           </button>
           <button
             type="button"
             onClick={openUploadSong}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white hover:bg-pink-50 border border-pink-300 text-[#1F1523] text-sm font-semibold shadow-sm transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-full bg-white hover:bg-pink-50 border border-pink-300 text-[#1F1523] text-xs sm:text-sm font-semibold shadow-sm transition-colors cursor-pointer touch-manipulation"
           >
-            <Upload className="w-4 h-4 text-pink-500" />
+            <Upload className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-pink-500" />
             {t.uploadSong}
           </button>
           <Link
             href="/playlists"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white hover:bg-pink-50 border border-pink-200 text-[#1F1523] text-sm font-semibold shadow-sm transition-colors"
+            className="inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-full bg-white hover:bg-pink-50 border border-pink-200 text-[#1F1523] text-xs sm:text-sm font-semibold shadow-sm transition-colors touch-manipulation"
           >
-            <ListMusic className="w-4 h-4 text-pink-500" />
+            <ListMusic className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-pink-500" />
             {t.navPlaylists} ({playlists.length})
           </Link>
         </div>
@@ -362,14 +362,14 @@ export function LibraryView() {
       {backendPageCount > 1 && (
         <nav
           aria-label="Song pagination"
-          className="flex items-center justify-center gap-2"
+          className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2"
         >
           <button
             type="button"
             onClick={() => setCurrentPage((page) => Math.max(page - 1, 1))}
             disabled={safeCurrentPage === 1}
             aria-label="Previous page"
-            className="w-9 h-9 rounded-full bg-white border border-pink-200/80 text-[#7D6680] hover:text-pink-600 hover:border-pink-300 disabled:opacity-40 disabled:hover:text-[#7D6680] disabled:hover:border-pink-200/80 flex items-center justify-center transition-colors cursor-pointer disabled:cursor-not-allowed"
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white border border-pink-200/80 text-[#7D6680] hover:text-pink-600 hover:border-pink-300 disabled:opacity-40 disabled:hover:text-[#7D6680] disabled:hover:border-pink-200/80 flex items-center justify-center transition-colors cursor-pointer disabled:cursor-not-allowed touch-manipulation"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -385,7 +385,7 @@ export function LibraryView() {
                 onClick={() => setCurrentPage(page)}
                 aria-label={`Page ${page}`}
                 aria-current={page === safeCurrentPage ? "page" : undefined}
-                className={`w-9 h-9 rounded-full text-sm font-semibold transition-colors cursor-pointer ${
+                className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full text-xs sm:text-sm font-semibold transition-colors cursor-pointer touch-manipulation ${
                   page === safeCurrentPage
                     ? "bg-pink-500 text-white shadow-sm shadow-pink-500/25"
                     : "bg-white border border-pink-200/80 text-[#6B5A6E] hover:text-pink-600 hover:border-pink-300"
@@ -405,7 +405,7 @@ export function LibraryView() {
             }
             disabled={safeCurrentPage === backendPageCount}
             aria-label="Next page"
-            className="w-9 h-9 rounded-full bg-white border border-pink-200/80 text-[#7D6680] hover:text-pink-600 hover:border-pink-300 disabled:opacity-40 disabled:hover:text-[#7D6680] disabled:hover:border-pink-200/80 flex items-center justify-center transition-colors cursor-pointer disabled:cursor-not-allowed"
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white border border-pink-200/80 text-[#7D6680] hover:text-pink-600 hover:border-pink-300 disabled:opacity-40 disabled:hover:text-[#7D6680] disabled:hover:border-pink-200/80 flex items-center justify-center transition-colors cursor-pointer disabled:cursor-not-allowed touch-manipulation"
           >
             <ChevronRight className="w-4 h-4" />
           </button>

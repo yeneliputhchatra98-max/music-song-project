@@ -1152,7 +1152,7 @@ export function AudioAmplifierVisualizer({
 
   return (
     <>
-      <div className="relative w-full max-w-[360px] h-[212px] min-[360px]:h-[232px] min-[390px]:h-[256px] mx-auto flex items-center justify-center my-1">
+      <div className="relative w-full max-w-[360px] h-[196px] min-[375px]:h-[214px] min-[400px]:h-[246px] mx-auto flex items-center justify-center my-0.5">
         <canvas
           ref={sideVuCanvasRef}
           aria-label="Left and right curved stereo VU meters"
@@ -1160,7 +1160,7 @@ export function AudioAmplifierVisualizer({
         />
 
         {/* Center Circular Album Cover */}
-        <div className="relative w-[156px] h-[156px] min-[360px]:w-[174px] min-[360px]:h-[174px] min-[390px]:w-[192px] min-[390px]:h-[192px] shrink-0 flex items-center justify-center">
+        <div className="relative w-[148px] h-[148px] min-[375px]:w-[166px] min-[375px]:h-[166px] min-[400px]:w-[188px] min-[400px]:h-[188px] shrink-0 flex items-center justify-center">
           <div
             ref={auraOuterRef}
             aria-hidden="true"
@@ -1218,16 +1218,16 @@ export function AudioAmplifierVisualizer({
         </div>
       </div>
 
-      <div className="w-full space-y-2.5 min-[380px]:space-y-3.5">{children}</div>
+      <div className="w-full space-y-2 min-[400px]:space-y-3">{children}</div>
 
       <div
-        className="w-full rounded-lg bg-white/95 border border-pink-100 px-3 min-[380px]:px-4 py-2 min-[380px]:py-2.5 relative overflow-hidden"
+        className="w-full rounded-lg bg-white/95 border border-pink-100 px-3 min-[400px]:px-4 py-2 min-[400px]:py-2.5 relative overflow-hidden"
         style={{
           boxShadow: "0 8px 24px rgba(190,24,93,0.08)",
         }}
       >
         <div
-          className="flex items-center justify-between mb-1.5"
+          className="flex items-center justify-between mb-1"
         >
           <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-[#EC4899]">
             <span className={isPlaying ? "animate-pulse" : ""}>
@@ -1256,10 +1256,10 @@ export function AudioAmplifierVisualizer({
         <canvas
           ref={canvasRef}
           aria-label="Live audio bass equalizer"
-          className="w-full h-10 min-[380px]:h-12 block"
+          className="w-full h-9 min-[400px]:h-11 block"
         />
 
-        <div className="mt-2 min-[380px]:mt-2.5 pt-2 min-[380px]:pt-2.5 border-t border-pink-100 grid grid-cols-[minmax(0,1fr)_108px] min-[380px]:grid-cols-[minmax(0,1fr)_128px] gap-2.5 min-[380px]:gap-3 items-stretch">
+        <div className="mt-2 pt-2 border-t border-pink-100 grid grid-cols-[minmax(0,1fr)_104px] min-[375px]:grid-cols-[minmax(0,1fr)_116px] min-[400px]:grid-cols-[minmax(0,1fr)_128px] gap-2.5 min-[400px]:gap-3 items-stretch">
           <div className="min-w-0 flex flex-col justify-between">
             <div className="flex items-center justify-between mb-1">
               <span className="text-[9px] font-bold tracking-[0.12em] text-pink-500 uppercase">
@@ -1272,11 +1272,11 @@ export function AudioAmplifierVisualizer({
             <canvas
               ref={waveCanvasRef}
               aria-label="Horizontal stereo audio wave and VU meter"
-              className="w-full h-[82px] min-[380px]:h-[98px] block"
+              className="w-full h-[78px] min-[400px]:h-[94px] block"
             />
           </div>
 
-          <div className="min-w-0 border-l border-pink-100 pl-2.5 min-[380px]:pl-3 flex flex-col justify-between">
+          <div className="min-w-0 border-l border-pink-100 pl-2.5 min-[400px]:pl-3 flex flex-col justify-between">
             <div className="flex items-center justify-between mb-1">
               <span className="inline-flex items-center gap-1 text-[9px] font-bold tracking-[0.12em] text-pink-500 uppercase">
                 <span
@@ -1301,7 +1301,7 @@ export function AudioAmplifierVisualizer({
             <canvas
               ref={meterCanvasRef}
               aria-label="Analog multimeter with moving needle"
-              className="w-full h-[88px] min-[380px]:h-[104px] block"
+              className="w-full h-[84px] min-[400px]:h-[100px] block"
             />
           </div>
         </div>

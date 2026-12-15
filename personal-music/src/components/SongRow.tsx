@@ -84,7 +84,7 @@ export function SongRow({
           handlePlay();
         }
       }}
-      className={`group flex items-center gap-3 sm:gap-4 px-3 py-2.5 rounded-xl transition-all duration-150 cursor-pointer ${
+      className={`group flex items-center gap-2.5 sm:gap-4 px-2 sm:px-3 py-2 sm:py-2.5 rounded-xl transition-all duration-150 cursor-pointer touch-manipulation ${
         isCurrent
           ? "bg-pink-100/80 ring-1 ring-pink-300"
           : "hover:bg-pink-50/90"
@@ -118,7 +118,7 @@ export function SongRow({
       )}
 
       {/* Cover with hover play overlay */}
-      <div className="relative w-11 h-11 rounded-lg overflow-hidden bg-pink-50 shrink-0 ring-1 ring-pink-200/80">
+      <div className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-lg overflow-hidden bg-pink-50 shrink-0 ring-1 ring-pink-200/80">
         <img
           src={song.cover}
           alt={song.album}
@@ -168,20 +168,20 @@ export function SongRow({
       )}
 
       {/* Actions & Duration */}
-      <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+      <div className="flex items-center gap-0.5 sm:gap-2 shrink-0">
         <button
           type="button"
           onClick={handleFavorite}
           aria-label={favorited ? t.removeFromFavorites : t.addToFavorites}
           title={favorited ? t.removeFromFavorites : t.addToFavorites}
-          className={`p-1.5 rounded-full transition-colors cursor-pointer ${
+          className={`p-1.5 rounded-full transition-colors cursor-pointer touch-manipulation ${
             favorited
               ? "text-pink-500"
               : "text-[#9A889D] hover:text-pink-600 sm:opacity-0 sm:group-hover:opacity-100"
           }`}
         >
           <Heart
-            className="w-4 h-4"
+            className="w-3.5 h-3.5 sm:w-4 sm:h-4"
             fill={favorited ? "currentColor" : "none"}
           />
         </button>
@@ -191,9 +191,9 @@ export function SongRow({
           onClick={handleEdit}
           aria-label={t.editSong}
           title={t.editSong}
-          className="p-1.5 rounded-full text-[#9A889D] hover:text-pink-600 transition-colors sm:opacity-0 sm:group-hover:opacity-100 cursor-pointer"
+          className="p-1.5 rounded-full text-[#9A889D] hover:text-pink-600 transition-colors sm:opacity-0 sm:group-hover:opacity-100 cursor-pointer touch-manipulation"
         >
-          <Pencil className="w-4 h-4" />
+          <Pencil className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
         </button>
 
         <button
@@ -201,9 +201,9 @@ export function SongRow({
           onClick={handleAddPlaylist}
           aria-label={t.addToPlaylist}
           title={t.addToPlaylist}
-          className="p-1.5 rounded-full text-[#9A889D] hover:text-pink-600 transition-colors sm:opacity-0 sm:group-hover:opacity-100 cursor-pointer"
+          className="p-1.5 rounded-full text-[#9A889D] hover:text-pink-600 transition-colors sm:opacity-0 sm:group-hover:opacity-100 cursor-pointer touch-manipulation"
         >
-          <ListPlus className="w-4 h-4" />
+          <ListPlus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
         </button>
 
         {onRemoveFromPlaylist ? (
@@ -214,7 +214,7 @@ export function SongRow({
             title={t.removeFromPlaylist}
             className="p-1.5 rounded-full text-[#9A889D] hover:text-rose-500 transition-colors sm:opacity-0 sm:group-hover:opacity-100 cursor-pointer touch-manipulation"
           >
-            <Trash2 className="w-4 h-4" />
+            <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </button>
         ) : (
           <button
@@ -224,11 +224,11 @@ export function SongRow({
             title={t.deleteSong}
             className="p-1.5 rounded-full text-[#9A889D] hover:text-rose-500 transition-colors sm:opacity-0 sm:group-hover:opacity-100 cursor-pointer touch-manipulation"
           >
-            <Trash2 className="w-4 h-4" />
+            <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </button>
         )}
 
-        <span className="text-xs font-medium tabular-nums text-[#7D6680] w-10 text-right">
+        <span className="hidden min-[420px]:inline-block text-xs font-medium tabular-nums text-[#7D6680] w-9 sm:w-10 text-right">
           {formatTime(song.duration)}
         </span>
       </div>

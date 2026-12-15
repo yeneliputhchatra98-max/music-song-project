@@ -96,9 +96,9 @@ export function HomeView() {
   };
 
   return (
-    <div className="space-y-9 sm:space-y-11">
+    <div className="space-y-7 sm:space-y-11">
       {/* ==================== HERO / PERSONALIZED GREETING ==================== */}
-      <header className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-white via-[#FFF0F6] to-[#FFDCEB] border border-pink-200/80 shadow-sm shadow-pink-500/5 p-5 sm:p-7">
+      <header className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-white via-[#FFF0F6] to-[#FFDCEB] border border-pink-200/80 shadow-sm shadow-pink-500/5 p-4 sm:p-7">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-20 -right-16 w-64 h-64 rounded-full bg-pink-400/20 blur-3xl"
@@ -125,29 +125,29 @@ export function HomeView() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 flex-wrap">
             <button
               type="button"
               disabled={allSongs.length === 0}
               onClick={() => playQueue(allSongs, 0, true)}
-              className="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-full bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 disabled:opacity-40 active:scale-95 text-white text-sm font-bold shadow-lg shadow-pink-500/25 transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-full bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 disabled:opacity-40 active:scale-95 text-white text-xs sm:text-sm font-bold shadow-lg shadow-pink-500/25 transition-all cursor-pointer touch-manipulation"
             >
-              <Shuffle className="w-4 h-4" />
+              <Shuffle className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               {t.shuffleMix}
             </button>
             <button
               type="button"
               onClick={openUploadSong}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/90 hover:bg-white border border-pink-200 text-[#1F1523] text-sm font-semibold shadow-sm transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-full bg-white/90 hover:bg-white border border-pink-200 text-[#1F1523] text-xs sm:text-sm font-semibold shadow-sm transition-colors cursor-pointer touch-manipulation"
             >
-              <Upload className="w-4 h-4 text-pink-500" />
+              <Upload className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-pink-500" />
               {t.uploadSong}
             </button>
             <Link
               href="/playlists"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/90 hover:bg-white border border-pink-200 text-[#1F1523] text-sm font-semibold shadow-sm transition-colors"
+              className="inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-full bg-white/90 hover:bg-white border border-pink-200 text-[#1F1523] text-xs sm:text-sm font-semibold shadow-sm transition-colors touch-manipulation"
             >
-              <ListMusic className="w-4 h-4 text-pink-500" />
+              <ListMusic className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-pink-500" />
               {t.navPlaylists}
             </Link>
           </div>
@@ -241,10 +241,10 @@ export function HomeView() {
                     </p>
                   </div>
                   <span
-                    className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-all duration-200 ${
+                    className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center shrink-0 transition-all duration-200 ${
                       isActivePlaying
                         ? "bg-pink-500 text-white opacity-100 scale-100 shadow-md shadow-pink-500/30"
-                        : "bg-pink-500 text-white opacity-0 group-hover:opacity-100 scale-90 group-hover:scale-100 shadow-md shadow-pink-500/25"
+                        : "bg-pink-500 text-white opacity-95 sm:opacity-0 sm:group-hover:opacity-100 scale-100 sm:scale-90 sm:group-hover:scale-100 shadow-md shadow-pink-500/25"
                     }`}
                   >
                     {isActivePlaying ? (
@@ -300,10 +300,10 @@ export function HomeView() {
                       type="button"
                       onClick={(e) => handlePlayAlbum(e, album.songIds)}
                       aria-label={`Play album ${album.title}`}
-                      className={`absolute bottom-2.5 right-2.5 w-10 h-10 rounded-full bg-pink-500 hover:bg-pink-600 text-white flex items-center justify-center shadow-lg shadow-pink-500/35 transition-all duration-200 cursor-pointer ${
+                      className={`absolute bottom-2 right-2 sm:bottom-2.5 sm:right-2.5 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-pink-500 hover:bg-pink-600 text-white flex items-center justify-center shadow-lg shadow-pink-500/35 transition-all duration-200 cursor-pointer touch-manipulation ${
                         isAlbumPlaying
                           ? "opacity-100 translate-y-0"
-                          : "opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0"
+                          : "opacity-95 sm:opacity-0 sm:translate-y-2 sm:group-hover:opacity-100 sm:group-hover:translate-y-0"
                       }`}
                     >
                       {isAlbumPlaying ? (
@@ -423,7 +423,7 @@ export function HomeView() {
                     type="button"
                     onClick={(e) => handlePlayArtist(e, artist.name)}
                     aria-label={`Play tracks by ${artist.name}`}
-                    className="absolute bottom-1.5 right-1.5 w-9 h-9 rounded-full bg-pink-500 text-white flex items-center justify-center shadow-md opacity-0 group-hover:opacity-100 translate-y-1 group-hover:translate-y-0 transition-all cursor-pointer"
+                    className="absolute bottom-1 right-1 sm:bottom-1.5 sm:right-1.5 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-pink-500 text-white flex items-center justify-center shadow-md opacity-95 sm:opacity-0 sm:translate-y-1 sm:group-hover:opacity-100 sm:group-hover:translate-y-0 transition-all cursor-pointer touch-manipulation"
                   >
                     <Play className="w-4 h-4 fill-current ml-0.5" />
                   </button>

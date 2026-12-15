@@ -88,7 +88,7 @@ export function PlaylistsOverview() {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
           {playlists.map((pl) => {
             const totalDuration = pl.songIds.reduce(
               (acc, id) => acc + (getSongById(id)?.duration ?? 0),
@@ -98,9 +98,9 @@ export function PlaylistsOverview() {
               <Link
                 key={pl.id}
                 href={`/playlists/${pl.id}`}
-                className="group flex flex-col p-4 rounded-2xl bg-white/90 hover:bg-pink-50/90 border border-pink-200/70 shadow-sm transition-all duration-200"
+                className="group flex flex-col p-3 sm:p-4 rounded-2xl bg-white/90 hover:bg-pink-50/90 border border-pink-200/70 shadow-sm transition-all duration-200 touch-manipulation"
               >
-                <div className="relative mb-3.5">
+                <div className="relative mb-2.5 sm:mb-3.5">
                   <PlaylistArtwork
                     songIds={pl.songIds}
                     className="w-full aspect-square rounded-xl shadow-sm"
@@ -109,18 +109,18 @@ export function PlaylistsOverview() {
                     type="button"
                     onClick={(e) => handlePlayPlaylist(e, pl.songIds)}
                     aria-label={`Play ${pl.name}`}
-                    className="absolute bottom-2.5 right-2.5 w-11 h-11 rounded-full bg-pink-500 hover:bg-pink-600 text-white flex items-center justify-center shadow-lg shadow-pink-500/35 opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all cursor-pointer"
+                    className="absolute bottom-2 right-2 sm:bottom-2.5 sm:right-2.5 w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-pink-500 hover:bg-pink-600 text-white flex items-center justify-center shadow-lg shadow-pink-500/35 opacity-95 sm:opacity-0 sm:translate-y-2 sm:group-hover:opacity-100 sm:group-hover:translate-y-0 transition-all cursor-pointer touch-manipulation"
                   >
-                    <Play className="w-5 h-5 fill-current ml-0.5" />
+                    <Play className="w-4 h-4 sm:w-5 sm:h-5 fill-current ml-0.5" />
                   </button>
                 </div>
 
-                <div className="flex items-start justify-between gap-2">
+                <div className="flex items-start justify-between gap-1.5 sm:gap-2">
                   <div className="min-w-0">
-                    <h2 className="text-base font-bold text-[#1F1523] truncate">
+                    <h2 className="text-sm sm:text-base font-bold text-[#1F1523] truncate">
                       {pl.name}
                     </h2>
-                    <p className="text-xs text-[#6B5A6E] line-clamp-2 mt-1 min-h-[2rem]">
+                    <p className="text-[11px] sm:text-xs text-[#6B5A6E] line-clamp-2 mt-0.5 sm:mt-1 min-h-[1.75rem] sm:min-h-[2rem]">
                       {pl.description}
                     </p>
                   </div>
@@ -129,9 +129,9 @@ export function PlaylistsOverview() {
                     onClick={(e) => handleDelete(e, pl.id, pl.name)}
                     aria-label={`Delete playlist ${pl.name}`}
                     title="Delete playlist"
-                    className="p-1.5 rounded-lg text-[#9A889D] hover:text-rose-500 hover:bg-rose-50 transition-colors shrink-0 cursor-pointer"
+                    className="p-1 sm:p-1.5 rounded-lg text-[#9A889D] hover:text-rose-500 hover:bg-rose-50 transition-colors shrink-0 cursor-pointer touch-manipulation"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                   </button>
                 </div>
 
