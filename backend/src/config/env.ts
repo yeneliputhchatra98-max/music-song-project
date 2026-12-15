@@ -14,6 +14,7 @@ const envSchema = z.object({
   DB_USER: z.string().min(1).default("root"),
   DB_PASSWORD: z.string().default(""),
   DB_NAME: z.string().min(1).default("personal_music"),
+  DB_SSL_CA: z.string().optional(),
   STORAGE_DIR: z.string().min(1).default("storage"),
 });
 
